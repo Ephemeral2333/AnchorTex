@@ -396,21 +396,22 @@ def render_textured_mesh(mesh_file,cams, device, save_path,
     # using single diffuse color as backup when map doesn't exist (and face_uvs_idx == -1)
     uvs = torch.nn.functional.pad(mesh.uvs.unsqueeze(0).to(device), (0, 0, 0, 1)) #% 1. # don't %1 here. %1 after interpolate
     face_uvs_idx = mesh.face_uvs_idx.to(device)
-    # face_material_idx = mesh.material_assignments.to(device) # my kaolin version is too low, use the following instead
-    materials_order = mesh.materials_order
-    nb_faces = faces.shape[0]
+    if hasattr(mesh, 'material_assignments'):
+        face_material_idx = mesh.material_assignments.to(device).long()
+    else:
+        materials_order = mesh.materials_order
+        nb_faces = faces.shape[0]
 
-    num_consecutive_materials = \
-        torch.cat([
-            materials_order[1:, 1],
-            torch.LongTensor([nb_faces])
-        ], dim=0) - materials_order[:, 1]
+        num_consecutive_materials = \
+            torch.cat([
+                materials_order[1:, 1],
+                torch.LongTensor([nb_faces])
+            ], dim=0) - materials_order[:, 1]
 
-
-    face_material_idx = kal.ops.batch.tile_to_packed(
-        materials_order[:, 0],
-        num_consecutive_materials
-    ).squeeze(-1).to(device)
+        face_material_idx = kal.ops.batch.tile_to_packed(
+            materials_order[:, 0],
+            num_consecutive_materials
+        ).squeeze(-1).to(device)
 
     mask = face_uvs_idx == -1
     face_uvs_idx[mask] = 0

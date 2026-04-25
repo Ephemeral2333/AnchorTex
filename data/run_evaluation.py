@@ -1,6 +1,6 @@
 import sys
-sys.path.join('..')
-sys.path.join('.')
+sys.path.append('..')
+sys.path.append('.')
 import os
 import torch
 from torch.utils.data import Dataset

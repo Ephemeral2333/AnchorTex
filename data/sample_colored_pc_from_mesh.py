@@ -8,7 +8,11 @@ sys.path.append(".")
 import os
 import numpy as np
 from plyfile import PlyData, PlyElement
-from utils.vtk_basic import vis_actors_vtk, get_colorful_pc_actor_vtk
+try:
+    from utils.vtk_basic import vis_actors_vtk, get_colorful_pc_actor_vtk
+except ModuleNotFoundError:
+    vis_actors_vtk = None
+    get_colorful_pc_actor_vtk = None
 import traceback
 from utils.logger_util import get_logger
 import platform
@@ -76,7 +80,22 @@ def preprocessing_transform(inputs,face_visibility=None):
                                   (0, 0, 0, 1))  # mod 1; *2-1, oposite ::1 should be applied after sampling points
 
     face_uvs_idx = mesh.face_uvs_idx
-    materials_order = mesh.materials_order
+    if hasattr(mesh, 'material_assignments'):
+        face_material_idx = mesh.material_assignments.long()
+    else:
+        materials_order = mesh.materials_order
+
+        nb_faces = faces.shape[0]
+        num_consecutive_materials = \
+            torch.cat([
+                materials_order[1:, 1],
+                torch.LongTensor([nb_faces])
+            ], dim=0) - materials_order[:, 1]
+
+        face_material_idx = kal.ops.batch.tile_to_packed(
+            materials_order[:, 0],
+            num_consecutive_materials
+        ).squeeze(-1)
 
     DEBUG = False
     if DEBUG:
@@ -87,18 +106,6 @@ def preprocessing_transform(inputs,face_visibility=None):
         m['Kd'].reshape(1, 3, 1, 1)
         for m in mesh.materials
     ]
-
-    nb_faces = faces.shape[0]
-    num_consecutive_materials = \
-        torch.cat([
-            materials_order[1:, 1],
-            torch.LongTensor([nb_faces])
-        ], dim=0) - materials_order[:, 1]
-
-    face_material_idx = kal.ops.batch.tile_to_packed(
-        materials_order[:, 0],
-        num_consecutive_materials
-    ).squeeze(-1)
     mask = face_uvs_idx == -1
     face_uvs_idx[mask] = 0
     face_uvs = kal.ops.mesh.index_vertices_by_faces(
