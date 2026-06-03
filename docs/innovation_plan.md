@@ -8,17 +8,17 @@
 
 ```text
 用 Screen-Splat Surface Fusion 替代 PointDreamer 原有 atlas-space unprojection，
-再用 Surface-Aware Confidence / Gated Fusion 网络学习每个 view/pixel/splat 的可信度。
+再用 Surface-Guided Gated Residual View Correction 改善写入 atlas 的源视图。
 ```
 
 也就是“一硬一软”两点：
 
 ```text
 创新 1：Screen-Splat Surface Fusion
-创新 2：Surface-Aware Learned Splat Confidence
+创新 2：Surface-Guided Gated Residual View Correction
 ```
 
-Surface-ControlNet 保留为视图增强模块，为 fusion 提供更好的源图；它是系统贡献的一部分，但不建议作为最核心的论文创新。
+Surface-ControlNet 保留为视图增强模块，为 fusion 提供更好的源图；confidence head 保留为诊断/辅助分支，但不建议把“只学 splat 权重”作为第二主创新。
 
 ## 创新 1：Screen-Splat Surface Fusion
 
@@ -87,7 +87,7 @@ output/10_大狠劲视觉补图/80_ScreenSplatAdvancedVariants/
 We identify atlas-space unprojection as a major bottleneck in colored-point-cloud-to-textured-mesh reconstruction, and propose Screen-Splat Surface Fusion, a raster-visible screen-pixel-to-UV texture fusion method that preserves high-frequency view details during atlas construction.
 ```
 
-## 创新 2：Surface-Aware Learned Splat Confidence
+## 创新 2：Surface-Guided Gated Residual View Correction
 
 ### 为什么需要第二个创新
 
@@ -100,17 +100,54 @@ conflict_tau
 nearest fill
 ```
 
-这些手工规则已经有效，但提升空间有限，且不同物体/视角的最佳权重不完全一致。
-
-第二创新不要再做一个大而泛的生成网络，而应做一个小而准的 confidence/gated fusion 网络：
+这些手工规则已经有效，但 81/82/84/86 的扫参说明继续调融合规则只带来千分级收益。109-112 的 learned/oracle confidence 进一步把这个方向的上界压出来了：
 
 ```text
-学习哪个 view、哪个 pixel、哪个 splat 更可信。
+baseline screenSplat_inpainted_weighted unknown：0.079853
+LOO learned confidence best unknown：0.079697
+oracle confidence best unknown：0.079307
+target-view oracle unknown：0.072393
 ```
+
+结论是：
+
+```text
+只改变每个 splat 的融合权重，有正收益，但上界不够高；
+真正缺的是更好的 screen-space source views。
+```
+
+所以第二创新应从“只学选择/置信度”升级为：
+
+```text
+在 Surface-ControlNet / SCN45 之后增加 surface-guided residual correction，
+让网络学习哪里应该保留 c_prior/SCN，哪里应该补回高频细节，
+再把修正后的 views 通过 Screen-Splat 写回 atlas。
+```
+
+### 当前关键证据
+
+92/113 的单物体上界已经证明这个方向能穿透到最终 mesh：
+
+```text
+原 SCN45 Screen-Splat unknown：0.079853
+overfit residual-refined views + Screen-Splat best unknown：0.075340
+target-view oracle unknown：0.072393
+```
+
+也就是 residual view correction 把 error gap 明显往 target oracle 方向推进，而 learned confidence 只能提供小幅保护。
+
+同时 104/114 的 object-level LOO 结果说明：
+
+```text
+LOO rich residual view-level 有小改善；
+但接回 mesh 后 best unknown：0.080016，未超过原 SCN45 的 0.079853。
+```
+
+因此论文方法不能只写“泛化小 CNN refiner”；需要加入 surface-aware gate / shared surface memory，让 view 修改先经过表面一致性判断，再决定是否写入 atlas。
 
 ### 推荐网络形式
 
-输入可以包括：
+输入：
 
 ```text
 SCN / DDNM inpainted view
@@ -125,49 +162,55 @@ view angle / normal dot view
 multi-view color disagreement
 screen-splat conflict score
 local edge / gradient
+current atlas/memory re-render
+cross-view disagreement
 ```
 
 输出：
 
 ```text
-per-pixel confidence map
-或 per-splat confidence weight
+residual RGB
+per-pixel residual gate
+per-pixel write confidence
 ```
 
-融合方式：
+核心形式：
 
 ```text
-atlas_color(u, v) =
-  sum_i confidence_i(u, v) * color_i(u, v)
-  / sum_i confidence_i(u, v)
+refined_view = scn_view + gate * residual
+gate = gate(surface_condition, scn-c_prior disagreement, atlas consistency)
 ```
 
-可以先做轻量 CNN：
+再进入 Screen-Splat：
 
 ```text
-输入：每个 view 的局部条件图
-输出：1 通道 confidence
-训练监督：target view / GT texture render 的 masked error，或 oracle-best-view label
+screen visible pixel -> UV splat
+weight = geometry_weight * write_confidence
 ```
 
-### 低风险实验设计
+### 低风险实验设计与当前实现
 
-先不要端到端训练大模型，先做三个版本：
+已经完成的第一步：
 
 ```text
-V0：uniform / normal-weighted Screen-Splat
-V1：hand-crafted conflict-aware Screen-Splat
-V2：learned confidence Screen-Splat
+scripts/train_surface_splat_confidence.py
+  训练/导出 per-view confidence maps
+  支持 oracle-confidence 上界诊断
+
+scripts/multiview_screen_splat_fusion.py
+  支持 --learned-confidence
+  支持 learned confidence power sweep
 ```
 
-评价：
+这个实现用于证明 confidence-only 的上界，而不是最终第二创新。
+
+下一步真正要做的版本：
 
 ```text
-1. render-to-target MAE unknown / foreground
-2. known-region drift
-3. high-frequency region error
-4. viewer-compatible mesh 视觉对比
-5. 失败案例：几何错、view 生成错、UV 岛太碎
+V0：SCN45 + Screen-Splat
+V1：SCN45 + learned confidence + Screen-Splat
+V2：SCN45 + residual correction + Screen-Splat
+V3：SCN45 + gated residual + surface-memory accept/reject + Screen-Splat
 ```
 
 ### 写作定位
@@ -175,7 +218,7 @@ V2：learned confidence Screen-Splat
 推荐贡献表述：
 
 ```text
-We further introduce a surface-aware confidence estimator that predicts per-source-pixel splat reliability from geometry, visibility, prior color, and multi-view disagreement, enabling learned texture fusion instead of fixed hand-crafted view weights.
+We further introduce a surface-guided gated residual correction module that refines diffusion-completed views only where the correction is consistent with geometry, visibility, prior color, and shared surface evidence, improving the source pixels consumed by Screen-Splat Surface Fusion.
 ```
 
 ## ControlNet 在当前系统里的定位
@@ -192,16 +235,16 @@ surface buffers -> better inpainted 2D views
 
 ```text
 Surface-ControlNet is our surface-conditioned view enhancement module.
-The main reconstruction improvement comes from the proposed Screen-Splat Surface Fusion and its confidence-guided extension.
+The main reconstruction improvement comes from the proposed Screen-Splat Surface Fusion and its surface-guided gated residual extension.
 ```
 
 如果后续确实要在 ControlNet 上做网络创新，建议做成：
 
 ```text
-result = c_prior + gate * residual
+result = scn_view + gate * residual
 ```
 
-即 Gated Residual Surface-ControlNet，让模型显式学习“哪里值得改”，而不是整图重绘。
+即 Gated Residual Surface-ControlNet / post-SCN refiner，让模型显式学习“哪里值得改”，而不是整图重绘。
 
 ## 参考方向
 
@@ -212,6 +255,7 @@ PointDreamer：colored point cloud -> 2D inpainting -> textured mesh，是直接
 TexPainter / ConTEXTure / MVPainter / TEXGen：多视角 texture generation 与 texture atlas consistency。
 传统 MVS texturing / graph-cut：view selection 和 seam-aware texture fusion。
 Learned multi-view texture super-resolution：可学习 fusion / confidence 的参考。
+Reference-guided / synchronized multi-view generation：shared surface memory 与跨视角一致修正的参考。
 ```
 
 我们的差异化口径：
@@ -221,7 +265,7 @@ Learned multi-view texture super-resolution：可学习 fusion / confidence 的�
 也不是只做传统 view selection；
 而是在 colored-point-cloud reconstruction 场景中，
 把 diffusion-inpainted screen-space views 通过 raster-visible screen splatting 写回 UV atlas，
-并学习每个 splat 的可靠性。
+并用 surface-guided residual/gate 改善真正被写入 atlas 的 screen pixels。
 ```
 
 ## 最小可交付版本
@@ -231,8 +275,9 @@ Learned multi-view texture super-resolution：可学习 fusion / confidence 的�
 ```text
 1. Screen-Splat Surface Fusion 全量 54 物体指标表。
 2. PointDreamer full / face-best / graph-cut / screen-splat 消融。
-3. learned confidence 的小规模 proof-of-concept：4-8 个物体即可。
-4. 失败案例和边界条件说明。
+3. learned confidence 上界诊断：作为 why-not / auxiliary confidence 证据。
+4. Gated Residual Surface-ControlNet：至少先在复杂织物类做到 view-level 与 mesh-level 同时改善。
+5. 失败案例和边界条件说明。
 ```
 
-这样即使第二个网络创新提升不大，主创新也已经能站住。
+这样主创新已经能站住；第二创新的发力点也从低上界的“选得更好”，切到了更有上界的“源图真的更好”。

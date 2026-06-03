@@ -183,6 +183,22 @@ def load_unknown_masks(view_dir: Path, view_num: int, res: int, device: torch.de
     return torch.stack(masks).to(device)
 
 
+def load_confidence_maps(path: Path, view_num: int, res: int, device: torch.device) -> torch.Tensor:
+    """Load learned confidence maps as [V, 1, H, W] in [0, 1]."""
+    if path.suffix == ".pt":
+        conf = torch.load(path, map_location=device).float()
+        if conf.dim() == 3:
+            conf = conf[:, None]
+        if conf.shape[-2:] != (res, res):
+            conf = F.interpolate(conf, size=(res, res), mode="bilinear", align_corners=False)
+        return conf[:view_num].clamp(1e-4, 1.0)
+    maps = []
+    for i in range(view_num):
+        image = Image.open(path / f"{i}_confidence.png").convert("L").resize((res, res), Image.Resampling.BICUBIC)
+        maps.append(torch.from_numpy((np.asarray(image).astype(np.float32) / 255.0)[None]))
+    return torch.stack(maps).to(device).clamp(1e-4, 1.0)
+
+
 def export_viewer_compatible_variant(variant_dir: Path, cfg, device, glctx) -> Path:
     """Flip only the atlas image so standard OBJ viewers match project renders."""
     dst = variant_dir.with_name(f"{variant_dir.name}_viewerCompat")
@@ -311,6 +327,9 @@ def main() -> int:
                         help="Run source-confidence-aware screen-splat variants for the inpainted views.")
     parser.add_argument("--run-select-splat", action="store_true",
                         help="Run winner-take-all best-view screen-splat variants for the inpainted views.")
+    parser.add_argument("--learned-confidence", default=None,
+                        help="Path to confidence.pt or a directory with {i}_confidence.png maps.")
+    parser.add_argument("--learned-confidence-powers", nargs="+", type=float, default=[1.0, 1.5, 2.0])
     args = parser.parse_args()
 
     device = torch.device(args.device if torch.cuda.is_available() or args.device == "cpu" else "cpu")
@@ -483,6 +502,65 @@ def main() -> int:
                 row["source_kind"] = spec_name
                 row["conflict_tau"] = conflict_tau
                 row["edge_weight_strength"] = edge_strength
+                rows.append(row)
+                print(row, flush=True)
+
+        if suffix == "inpainted" and args.learned_confidence:
+            learned_confidence = load_confidence_maps(Path(args.learned_confidence), cfg.view_num, cfg.res, device)
+            learned_specs = []
+            for power in args.learned_confidence_powers:
+                learned_specs.append(
+                    {
+                        "name": f"learnedConf_p{str(power).replace('.', 'p')}_conflictTau004",
+                        "confidence_power": power,
+                        "final_weight_power": 1.0,
+                        "conflict_tau": 0.04,
+                        "edge_weight_strength": 0.0,
+                    }
+                )
+                learned_specs.append(
+                    {
+                        "name": f"learnedConf_p{str(power).replace('.', 'p')}_selective15_conflictTau004",
+                        "confidence_power": power,
+                        "final_weight_power": 1.5,
+                        "conflict_tau": 0.04,
+                        "edge_weight_strength": 0.0,
+                    }
+                )
+            for spec in learned_specs:
+                name = f"screenSplat_{suffix}_weighted_{spec['name']}"
+                variant_dir = out_dir / name
+                (variant_dir / "models").mkdir(parents=True, exist_ok=True)
+                (variant_dir / "others").mkdir(parents=True, exist_ok=True)
+                atlas, painted = screen_splat_fuse(
+                    images,
+                    vertices,
+                    faces,
+                    f_normals,
+                    xatlas,
+                    cams,
+                    base_dirs,
+                    cfg.res,
+                    cfg.xatlas_texture_res,
+                    glctx,
+                    splat_radius=args.splat_radius,
+                    edge_weight_strength=spec["edge_weight_strength"],
+                    conflict_tau=spec["conflict_tau"],
+                    source_confidence=learned_confidence,
+                    confidence_power=spec["confidence_power"],
+                    final_weight_power=spec["final_weight_power"],
+                    uv_map=uv_map,
+                    hard_mask=hard_mask,
+                    face_idx=face_idx,
+                )
+                save_textured_mesh(vertices, xatlas["uvs"].to(device), faces, xatlas["mesh_tex_idx"].to(device), atlas, xatlas["mask"].to(device), str(variant_dir))
+                render_mesh_views(variant_dir / "models", variant_dir / "rendered_albedo", cfg.view_num, cfg.camera_distribution, device, glctx)
+                row = metric_against_eval_views(variant_dir, Path(args.eval_views), cfg, device, glctx)
+                row["painted_ratio"] = float(painted.float().mean().item())
+                row["learned_confidence"] = str(args.learned_confidence)
+                for key, value in spec.items():
+                    if key != "name":
+                        row[key] = value
                 rows.append(row)
                 print(row, flush=True)
 
