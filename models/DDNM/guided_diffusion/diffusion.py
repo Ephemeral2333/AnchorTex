@@ -456,7 +456,15 @@ class Diffusion(object):
         model = torch.nn.DataParallel(model)
         return model
 
-    def simplified_ddnm_inpainting(self,model,masked_imgs,masks):
+    def simplified_ddnm_inpainting(
+            self,
+            model,
+            masked_imgs,
+            masks,
+            adapter=None,
+            adapter_conditions=None,
+            adapter_strength=1.0,
+    ):
 
         args, config = self.args, self.config
         inpainted_imgs = torch.zeros_like(masked_imgs).to(masked_imgs.device)
@@ -477,6 +485,9 @@ class Diffusion(object):
         for x_orig in masked_imgs:
             x_orig = x_orig.to(self.device)
             x_orig = data_transform(self.config, x_orig)
+            adapter_cond = None
+            if adapter is not None and adapter_conditions is not None:
+                adapter_cond = adapter_conditions[img_id].unsqueeze(0).to(self.device).float()
 
             A = lambda z: z * masks[img_id]
             Ap = A
@@ -522,12 +533,14 @@ class Diffusion(object):
                         at = compute_alpha(self.betas, t.long())
                         at_next = compute_alpha(self.betas, next_t.long())
                         sigma_t = (1 - at_next ** 2).sqrt()
-                        xt = xs[-1].to('cuda')
+                        xt = xs[-1].to(self.device)
 
                         et = model(xt, t)
 
                         if et.size(1) == 6:
                             et = et[:, :3]
+                        if adapter is not None and adapter_cond is not None:
+                            et = et.float() + float(adapter_strength) * adapter(xt.float(), t.long(), adapter_cond)
 
                         # Eq. 12
                         x0_t = (xt - et * (1 - at).sqrt()) / at.sqrt()
@@ -556,7 +569,7 @@ class Diffusion(object):
                     else:  # time-travel back
                         next_t = (torch.ones(n) * j).to(x.device)
                         at_next = compute_alpha(self.betas, next_t.long())
-                        x0_t = x0_preds[-1].to('cuda')
+                        x0_t = x0_preds[-1].to(self.device)
 
                         xt_next = at_next.sqrt() * x0_t + torch.randn_like(x0_t) * (1 - at_next).sqrt()
 
@@ -566,6 +579,7 @@ class Diffusion(object):
 
             x = [inverse_data_transform(config, xi) for xi in x]
             inpainted_imgs[img_id] = x[0]
+            img_id += 1
 
         return inpainted_imgs
 

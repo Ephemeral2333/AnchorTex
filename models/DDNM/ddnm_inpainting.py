@@ -10,10 +10,17 @@ from munch import Munch
 import numpy as np
 import torch
 from models.DDNM.guided_diffusion.diffusion import Diffusion
+from models.DDNM.surface_texture_adapter import SurfaceTextureAdapter
 from utils.utils_2d import display_CHW_RGB_img_np_matplotlib,cat_images,load_CHW_RGB_img
 
 class Inpainter():
-    def __init__(self, device):
+    def __init__(
+            self,
+            device,
+            adapter_checkpoint=None,
+            adapter_config="configs/surface_texture_adapter.yaml",
+            adapter_strength=1.0,
+    ):
         # get config
         with open(os.path.join("models/DDNM/configs/imagenet_256.yml"), "r") as f:
             config  = Munch.fromDict(yaml.safe_load(f))
@@ -25,8 +32,41 @@ class Inpainter():
         args = Munch.fromDict(args)
         self.runner = Diffusion(args, config,device=device)
         self.model = self.runner.get_model()
+        self.surface_adapter = None
+        self.surface_adapter_strength = float(adapter_strength)
+        if adapter_checkpoint:
+            self.surface_adapter = self._load_surface_adapter(
+                adapter_checkpoint,
+                adapter_config,
+                device,
+            )
 
-    def inpaint(self,masked_imgs,masks):
+    @staticmethod
+    def _torch_load(path, device):
+        try:
+            return torch.load(path, map_location=device, weights_only=False)
+        except TypeError:
+            return torch.load(path, map_location=device)
+
+    def _load_surface_adapter(self, checkpoint_path, config_path, device):
+        with open(config_path, "r") as f:
+            cfg = Munch.fromDict(yaml.safe_load(f))
+
+        adapter = SurfaceTextureAdapter(
+            cond_channels=cfg.adapter.cond_channels,
+            base_channels=cfg.adapter.base_channels,
+            zero_init=cfg.adapter.init_zero,
+        ).to(device)
+        checkpoint = self._torch_load(checkpoint_path, device)
+        state_dict = checkpoint["adapter"] if isinstance(checkpoint, dict) and "adapter" in checkpoint else checkpoint
+        adapter.load_state_dict(state_dict)
+        adapter.eval()
+        for param in adapter.parameters():
+            param.requires_grad_(False)
+        print(f"SurfaceTextureAdapter loaded: {checkpoint_path}")
+        return adapter
+
+    def inpaint(self,masked_imgs,masks,adapter_cond=None):
         '''
         :param masked_imgs: torch tensor, [3,H,W](RGB), float, 0-1. H=W=256
         :param masks: torch tensor, [H,W], float32
@@ -38,7 +78,10 @@ class Inpainter():
         # masks: 1,256,256
         inpainted_imgs = self.runner.simplified_ddnm_inpainting(self.model,
                           masked_imgs.permute(0,3,1,2).unsqueeze(0), # from [1,256,256,3] to [1,1,3,256,256]
-                          masks[:,:,:,0]) # [1,1,3,256,256]
+                          masks[:,:,:,0],
+                          adapter=self.surface_adapter,
+                          adapter_conditions=adapter_cond,
+                          adapter_strength=self.surface_adapter_strength) # [1,1,3,256,256]
         inpainted_imgs = inpainted_imgs[0]
 
         return inpainted_imgs
@@ -120,4 +163,3 @@ if __name__ == '__main__':
         print(i,', time: ', end_i - start_i, 's')
     end = time.time()
     print('one by one total, time: ', end - start, 's')
-

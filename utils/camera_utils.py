@@ -379,7 +379,8 @@ def render_textured_mesh2(vertices,faces,uvs,face_uvs_idx,atlas_img,
 def render_textured_mesh(mesh_file,cams, device, save_path,
                          glctx,save=True, vertices = None,normalize_mesh=True,
                          light_dirs=None,gamma =None,double_side=False,
-                         geo_only=False,color=[0.5,0.5,0.5]):
+                         geo_only=False,color=[0.5,0.5,0.5],
+                         texture_flip_v=True):
     # load mesh
     mesh = kal.io.obj.import_mesh(mesh_file, with_materials=True)
 
@@ -473,7 +474,8 @@ def render_textured_mesh(mesh_file,cams, device, save_path,
             mask_idx = torch.nonzero(mask, as_tuple=False)
             _texcoords = (uv_map[cam_i].unsqueeze(0)[mask] %1)* 2. - 1.  # cam_num,res,res,2 # %1->(0,1); *2-1 -> (-1,1)
             # print('_texcoords.shape',_texcoords)
-            _texcoords[:, 1] = -_texcoords[:, 1]  # cam_num,res,res,2
+            if texture_flip_v:
+                _texcoords[:, 1] = -_texcoords[:, 1]  # cam_num,res,res,2
             pixel_val = torch.nn.functional.grid_sample(
                 materials[i], _texcoords.reshape(1, 1, -1, 2),
                 mode='bilinear', align_corners=False,

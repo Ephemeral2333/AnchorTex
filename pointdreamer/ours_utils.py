@@ -881,7 +881,165 @@ def get_sparse_images(point_pixels,colors,point_validation,hard_masks,save_path,
 
     return sparse_imgs,hard_mask0s,hard_mask2s,scale_factors
 
-def get_inpainted_images(sparse_imgs,hard_mask0s,hard_mask2s,save_path,inpainter,view_num,method = 'linear'):
+def normalize_depth_for_surface_adapter(depth, mask):
+    out = torch.zeros_like(depth)
+    valid = mask.bool() & (depth != 0)
+    if valid.any():
+        d_min = depth[valid].min()
+        d_max = depth[valid].max()
+        out[valid] = (depth[valid] - d_min) / (d_max - d_min).clamp_min(1e-6)
+    return out
+
+
+def compute_c_prior_dilated(sparse_imgs, known_mask_v1hw, foreground_mask_v1hw):
+    """Compute surface color prior by filling unknown foreground pixels with
+    nearest known pixel colors (nearest-neighbor dilation via EDT).
+
+    Args:
+        sparse_imgs:           [V, 3, H, W] float tensor, values in [0, 1]
+        known_mask_v1hw:       [V, 1, H, W] float tensor, 1 = known pixel
+        foreground_mask_v1hw:  [V, 1, H, W] float tensor, 1 = foreground
+
+    Returns:
+        c_prior: [V, 3, H, W] float tensor – sparse colors with dilation fill
+    """
+    from scipy.ndimage import distance_transform_edt as edt
+
+    device = sparse_imgs.device
+    V = sparse_imgs.shape[0]
+    sparse_np = sparse_imgs.detach().cpu().float().numpy()          # [V,3,H,W]
+    known_np  = known_mask_v1hw.detach().cpu().float().numpy()[:,0] # [V,H,W]
+    fg_np     = foreground_mask_v1hw.detach().cpu().float().numpy()[:,0] # [V,H,W]
+
+    c_prior_np = np.zeros_like(sparse_np)
+    for v in range(V):
+        km  = known_np[v]   # [H,W] 1=known
+        fg  = fg_np[v]      # [H,W] 1=foreground
+        img = sparse_np[v]  # [3,H,W]
+
+        if km.sum() == 0:
+            # No known pixels at all – fall back to zeros (within foreground)
+            c_prior_np[v] = img * fg[None]
+            continue
+
+        # distance_transform_edt returns (distances, indices_tuple)
+        # We pass 1-km so that known pixels are the seeds (value=0 in the
+        # distance map) and unknown pixels get the index of the nearest seed.
+        _, idx = edt(1.0 - km, return_indices=True)
+        row_idx, col_idx = idx[0], idx[1]  # both [H,W]
+
+        filled = np.zeros_like(img)
+        for c in range(3):
+            filled[c] = img[c][row_idx, col_idx]
+
+        # Zero out background pixels (only keep foreground fill)
+        filled = filled * fg[None]
+        c_prior_np[v] = filled
+
+    return torch.from_numpy(c_prior_np).to(device)
+
+
+def build_surface_adapter_conditions(
+        sparse_imgs,
+        hard_mask2s,
+        hard_masks,
+        face_idxs,
+        mesh_depths,
+        f_normals,
+        res,
+):
+    """Build the 13-channel condition tensor used by SurfaceTextureAdapter."""
+    view_num = sparse_imgs.shape[0]
+    if hard_masks.shape[-1] != res:
+        hard_masks = F.interpolate(
+            hard_masks.unsqueeze(1).float(),
+            size=(res, res),
+            mode="nearest",
+        ).squeeze(1).bool()
+    if face_idxs.shape[-1] != res:
+        face_idxs = F.interpolate(
+            face_idxs.unsqueeze(1).float(),
+            size=(res, res),
+            mode="nearest",
+        ).squeeze(1).long()
+    if mesh_depths.shape[-1] != res:
+        mesh_depths = F.interpolate(
+            mesh_depths.unsqueeze(1),
+            size=(res, res),
+            mode="nearest",
+        ).squeeze(1)
+
+    visibility = torch.flip(hard_masks.float(), dims=[1])
+    depth_maps = torch.stack(
+        [normalize_depth_for_surface_adapter(mesh_depths[i], hard_masks[i]) for i in range(view_num)],
+        dim=0,
+    )
+    depth_maps = torch.flip(depth_maps, dims=[1])
+
+    normal_maps = torch.zeros((view_num, res, res, 3), device=sparse_imgs.device)
+    valid_faces = face_idxs >= 0
+    safe_face_idxs = face_idxs.clamp_min(0)
+    normal_maps[valid_faces] = f_normals[safe_face_idxs[valid_faces]]
+    normal_maps = torch.flip(normal_maps, dims=[1]).permute(0, 3, 1, 2)
+
+    known_mask = hard_mask2s[:, :1].float()
+    # Use dilation-based surface color prior: fill unknown foreground pixels
+    # with the nearest known pixel color instead of leaving them black.
+    c_prior = compute_c_prior_dilated(
+        sparse_imgs.float(),
+        known_mask,
+        visibility[:, None],  # visibility serves as foreground mask here
+    )
+    surface_confidence = visibility[:, None]
+    return torch.cat(
+        [
+            sparse_imgs.float(),
+            known_mask,
+            c_prior,
+            depth_maps[:, None].float(),
+            normal_maps.float(),
+            visibility[:, None].float(),
+            surface_confidence.float(),
+        ],
+        dim=1,
+    )
+
+
+def _tensor_chw_to_pil(t, size=512, mode='RGB'):
+    """Convert [C,H,W] float tensor in [0,1] to PIL Image, optionally resized."""
+    from PIL import Image as _PIL
+    arr = t.detach().float().cpu().clamp(0, 1).numpy()
+    if arr.shape[0] == 1:
+        arr = np.squeeze(arr, 0)
+        img = _PIL.fromarray((arr * 255).astype(np.uint8), mode='L')
+    else:
+        arr = np.transpose(arr, (1, 2, 0))
+        img = _PIL.fromarray((arr * 255).astype(np.uint8), mode='RGB')
+    if img.size != (size, size):
+        resample = _PIL.NEAREST if mode == 'L' else _PIL.BICUBIC
+        img = img.resize((size, size), resample)
+    return img
+
+
+def _pil_to_tensor_chw(img, device='cpu'):
+    """Convert PIL Image to [C,H,W] float tensor in [0,1]."""
+    arr = np.array(img.convert('RGB')).astype(np.float32) / 255.0
+    return torch.from_numpy(arr).permute(2, 0, 1).to(device)
+
+
+def get_inpainted_images(
+        sparse_imgs,
+        hard_mask0s,
+        hard_mask2s,
+        save_path,
+        inpainter,
+        view_num,
+        method='linear',
+        surface_adapter_conditions=None,
+        depth_maps=None,
+        c_prior=None,
+        controlnet_cfg=None,
+):
     device = sparse_imgs.device
     inpainted_imgs = torch.zeros_like(sparse_imgs).to(device)
     if method =='diff_inpaint':
@@ -915,8 +1073,12 @@ def get_inpainted_images(sparse_imgs,hard_mask0s,hard_mask2s,save_path,inpainter
         total_time = 0
         for i in range(view_num):
             start = time.time()
+            adapter_cond = None
+            if surface_adapter_conditions is not None:
+                adapter_cond = surface_adapter_conditions[i].unsqueeze(0)
             inpainted_img = inpainter.inpaint(masked_imgs=sparse_imgs[i].permute(1, 2, 0).unsqueeze(0),
-                                              masks=hard_mask2s[i].permute(1, 2, 0).unsqueeze(0))[0]
+                                              masks=hard_mask2s[i].permute(1, 2, 0).unsqueeze(0),
+                                              adapter_cond=adapter_cond)[0]
             end = time.time()
             total_time += end - start
             print(i,'/',view_num,'inpainting time', end - start, 's')  #
@@ -927,6 +1089,80 @@ def get_inpainted_images(sparse_imgs,hard_mask0s,hard_mask2s,save_path,inpainter
                 inpainted_img_rgba =  torch.cat([inpainted_img,save_mask])
                 save_CHW_RGBA_img(inpainted_img_rgba.cpu().numpy(), inpainted_img_path)
         print('inpainting time', total_time, 's for', view_num, 'images')
+    elif method == 'controlnet_depth':
+        from diffusers import ControlNetModel, StableDiffusionControlNetInpaintPipeline
+        cfg = controlnet_cfg or {}
+        base_id    = cfg.get('base_model_id', 'runwayml/stable-diffusion-inpainting')
+        depth_id   = cfg.get('depth_model_id', 'lllyasviel/control_v11f1p_sd15_depth')
+        size       = int(cfg.get('size', 512))
+        steps      = int(cfg.get('steps', 35))
+        strength   = float(cfg.get('strength', 0.99))
+        guidance   = float(cfg.get('guidance_scale', 7.5))
+        ctrl_scale = float(cfg.get('control_scale', 0.8))
+        prompt     = cfg.get('prompt', '')
+        neg_prompt = cfg.get('negative_prompt', 'blurry, distorted, cartoon, watermark')
+
+        res = sparse_imgs.shape[-1]
+        print(f'[ControlNet depth] loading {depth_id} …')
+        controlnet = ControlNetModel.from_pretrained(depth_id, torch_dtype=torch.float16)
+        pipe = StableDiffusionControlNetInpaintPipeline.from_pretrained(
+            base_id,
+            controlnet=controlnet,
+            torch_dtype=torch.float16,
+            safety_checker=None,
+            requires_safety_checker=False,
+        ).to('cuda')
+        if hasattr(pipe, 'enable_attention_slicing'):
+            pipe.enable_attention_slicing()
+
+        # Use c_prior (dilated surface color) as the init image if available,
+        # otherwise fall back to sparse_imgs.
+        init_imgs = c_prior if c_prior is not None else sparse_imgs
+
+        total_time = 0
+        for i in range(view_num):
+            start = time.time()
+            # init: surface color prior (filled foreground)
+            init_pil = _tensor_chw_to_pil(init_imgs[i], size=size, mode='RGB')
+            # mask: 1 = repaint (unknown region), 0 = keep
+            mask_pil = _tensor_chw_to_pil(1.0 - hard_mask2s[i, :1], size=size, mode='L')
+            # depth: convert [H,W] grayscale → 3-channel PIL for ControlNet
+            if depth_maps is not None:
+                d = depth_maps[i].unsqueeze(0).expand(3, -1, -1)  # [3,H,W]
+            else:
+                d = torch.zeros(3, sparse_imgs.shape[-2], sparse_imgs.shape[-1],
+                                device=sparse_imgs.device)
+            depth_pil = _tensor_chw_to_pil(d, size=size, mode='RGB')
+
+            gen = torch.Generator(device='cuda').manual_seed(2026 + i)
+            out = pipe(
+                prompt=prompt,
+                negative_prompt=neg_prompt,
+                image=init_pil,
+                mask_image=mask_pil,
+                control_image=depth_pil,
+                strength=strength,
+                num_inference_steps=steps,
+                guidance_scale=guidance,
+                controlnet_conditioning_scale=ctrl_scale,
+                generator=gen,
+            ).images[0]
+
+            out_t = _pil_to_tensor_chw(
+                out.resize((res, res)), device=device
+            )
+            inpainted_imgs[i] = out_t
+            end = time.time()
+            total_time += end - start
+            print(f'[ControlNet depth] view {i}/{view_num-1} done ({end-start:.1f}s)')
+            if save_path is not None:
+                save_mask = hard_mask0s[i, :1]
+                inpainted_rgba = torch.cat([out_t, save_mask])
+                save_CHW_RGBA_img(inpainted_rgba.cpu().numpy(),
+                                  os.path.join(save_path, f'{i}_inpainted.png'))
+        print(f'[ControlNet depth] total inpainting time {total_time:.1f}s for {view_num} views')
+        del pipe, controlnet
+        torch.cuda.empty_cache()
     elif method == 'linear' or 'nearest':
         for i in range(view_num):
             start = time.time()

@@ -34,6 +34,119 @@ print('finish import')
 kiui.seed_everything(42)
 
 
+def sd_refine_inpainted_views(inpainted_images, hard_mask0s, sd_cfg, save_img_path,
+                               depth_maps=None):
+    """Apply Stable Diffusion / FLUX.1 Fill (optionally ControlNet depth) inpainting
+    on each DDNM-inpainted view.
+
+    Args:
+        inpainted_images: [V, 3, H, W] float tensor in [0, 1]
+        hard_mask0s:      [V, 3, H, W] foreground mask
+        sd_cfg:           Munch / dict – keys: model_id, strength, size, steps,
+                          guidance_scale, prompt, negative_prompt.
+                          Optional extra keys:
+                            use_flux_fill (bool) – use FLUX.1 Fill instead of SD
+                            use_controlnet_depth (bool)
+                            depth_model_id (str)
+                            control_scale (float)
+        save_img_path:    directory where {i}_sd_refined.png will be saved
+        depth_maps:       optional [V, H, W] float tensor in [0, 1] – per-view
+                          normalized depth maps for ControlNet guidance
+
+    Returns:
+        refined: [V, 3, H, W] float tensor in [0, 1]
+    """
+    import numpy as np
+    from PIL import Image
+
+    model_id        = sd_cfg.get('model_id', 'runwayml/stable-diffusion-inpainting')
+    strength        = float(sd_cfg.get('strength', 0.15))
+    size            = int(sd_cfg.get('size', 512))
+    steps           = int(sd_cfg.get('steps', 35))
+    guidance_scale  = float(sd_cfg.get('guidance_scale', 7.5))
+    prompt          = sd_cfg.get('prompt', '')
+    neg_prompt      = sd_cfg.get('negative_prompt', 'blurry, distorted, cartoon')
+    use_cn_depth    = bool(sd_cfg.get('use_controlnet_depth', False))
+    depth_model_id  = sd_cfg.get('depth_model_id', 'lllyasviel/control_v11f1p_sd15_depth')
+    ctrl_scale      = float(sd_cfg.get('control_scale', 0.7))
+
+    V, _, H, W = inpainted_images.shape
+    refined = inpainted_images.clone()
+
+    dtype = torch.float16
+
+    if use_cn_depth and depth_maps is not None:
+        from diffusers import ControlNetModel, StableDiffusionControlNetInpaintPipeline
+        print(f'[SD+ControlNet depth refine] loading {depth_model_id} …')
+        controlnet = ControlNetModel.from_pretrained(depth_model_id, torch_dtype=dtype)
+        pipe = StableDiffusionControlNetInpaintPipeline.from_pretrained(
+            model_id, controlnet=controlnet, torch_dtype=dtype,
+            safety_checker=None, requires_safety_checker=False,
+        ).to('cuda')
+    else:
+        from diffusers import AutoPipelineForInpainting
+        print(f'[SD refine] loading {model_id} …')
+        pipe = AutoPipelineForInpainting.from_pretrained(
+            model_id, torch_dtype=dtype, use_safetensors=False,
+        ).to('cuda')
+        use_cn_depth = False
+
+    if hasattr(pipe, 'enable_attention_slicing'):
+        pipe.enable_attention_slicing()
+
+    for i in range(V):
+        img_np  = inpainted_images[i].permute(1, 2, 0).cpu().float().numpy()
+        mask_np = hard_mask0s[i, 0].cpu().float().numpy()
+
+        init_pil = Image.fromarray(
+            (img_np * 255).clip(0, 255).astype(np.uint8)
+        ).resize((size, size), Image.BICUBIC)
+        mask_pil = Image.fromarray(
+            (mask_np * 255).clip(0, 255).astype(np.uint8), mode='L'
+        ).resize((size, size), Image.NEAREST)
+
+        gen = torch.Generator(device='cuda').manual_seed(1234 + i)
+
+        if use_cn_depth:
+            d_np = depth_maps[i].cpu().float().numpy()
+            depth_rgb = np.stack([d_np, d_np, d_np], axis=-1)
+            depth_pil = Image.fromarray(
+                (depth_rgb * 255).clip(0, 255).astype(np.uint8)
+            ).resize((size, size), Image.BICUBIC)
+            out = pipe(
+                prompt=prompt, negative_prompt=neg_prompt,
+                image=init_pil, mask_image=mask_pil,
+                control_image=depth_pil,
+                strength=strength,
+                num_inference_steps=steps, guidance_scale=guidance_scale,
+                controlnet_conditioning_scale=ctrl_scale,
+                generator=gen,
+            ).images[0]
+        else:
+            out = pipe(
+                prompt=prompt, negative_prompt=neg_prompt,
+                image=init_pil, mask_image=mask_pil,
+                num_inference_steps=steps, guidance_scale=guidance_scale,
+                strength=strength, generator=gen,
+            ).images[0]
+
+        out_small = out.resize((W, H), Image.BICUBIC)
+        out_t = torch.from_numpy(
+            np.array(out_small).astype(np.float32) / 255.0
+        ).permute(2, 0, 1).to(inpainted_images.device)
+        refined[i] = out_t
+
+        if save_img_path is not None:
+            out_small.save(os.path.join(save_img_path, f'{i}_sd_refined.png'))
+
+        mode_str = 'CN+depth' if use_cn_depth else 'SD'
+        print(f'[{mode_str} refine] view {i}/{V-1} done')
+
+    del pipe
+    torch.cuda.empty_cache()
+    return refined
+
+
 
 def colorize_one_mesh(
         # name,root_path,cls_id,
@@ -128,7 +241,40 @@ def colorize_one_mesh(
             (point_pixels,colors,point_validation,hard_masks,save_img_path,view_num,res,point_size,edge_point_size,
                 mask_ratio_thresh)
 
-      
+        surface_adapter_conditions = None
+        if texture_gen_method == 'DDNM_inpaint' and inpainter is not None and getattr(inpainter, 'surface_adapter', None) is not None:
+            surface_adapter_conditions = build_surface_adapter_conditions(
+                sparse_imgs,
+                hard_mask2s,
+                hard_masks,
+                face_idxs,
+                mesh_normalized_depths,
+                f_normals,
+                res,
+            )
+
+        # Pre-compute depth maps and c_prior – used by controlnet_depth inpainting
+        # and also available for SD+ControlNet post-refinement (use_controlnet_depth).
+        _need_depth = (
+            texture_gen_method == 'controlnet_depth'
+            or (kwargs.get('sd_refine', {}) or {}).get('use_controlnet_depth', False)
+        )
+        _need_c_prior = texture_gen_method == 'controlnet_depth'
+        depth_maps_for_inpaint = None
+        c_prior_for_inpaint = None
+        if _need_depth:
+            depth_maps_for_inpaint = torch.stack(
+                [normalize_depth_for_surface_adapter(mesh_normalized_depths[i], hard_masks[i])
+                 for i in range(view_num)], dim=0,
+            )
+            depth_maps_for_inpaint = torch.flip(depth_maps_for_inpaint, dims=[1])
+        if _need_c_prior:
+            c_prior_for_inpaint = compute_c_prior_dilated(
+                sparse_imgs.float(),
+                hard_mask2s[:, :1].float(),
+                hard_masks.float().unsqueeze(1),
+            )
+
         try:
             logger.info(f'project: {time.time()-start_project} s')
         except:
@@ -147,8 +293,14 @@ def colorize_one_mesh(
                     exist_inpainted_multiview_imgs=False
 
         if not exist_inpainted_multiview_imgs: # inpaint now
-            inpainted_images = get_inpainted_images(sparse_imgs,hard_mask0s,hard_mask2s,save_img_path, inpainter,view_num,
-                                                    method=texture_gen_method)
+            inpainted_images = get_inpainted_images(
+                sparse_imgs, hard_mask0s, hard_mask2s, save_img_path, inpainter, view_num,
+                method=texture_gen_method,
+                surface_adapter_conditions=surface_adapter_conditions,
+                depth_maps=depth_maps_for_inpaint,
+                c_prior=c_prior_for_inpaint,
+                controlnet_cfg=kwargs.get('controlnet_inpaint', None),
+            )
             
 
             try:
@@ -165,6 +317,53 @@ def colorize_one_mesh(
             
         #     save_CHW_RGBA_img( inpainted_rgba.cpu().numpy(), os.path.join(save_img_path, f'{i}.png'))
 
+        # Optional: SD (or SD+ControlNet depth) low-strength post-refinement
+        sd_refine_cfg = kwargs.get('sd_refine', None)
+        if sd_refine_cfg is not None and sd_refine_cfg.get('enabled', False):
+            print('[SD refine] running SD post-refinement on inpainted views …')
+            inpainted_images = sd_refine_inpainted_views(
+                inpainted_images, hard_mask0s, sd_refine_cfg, save_img_path,
+                depth_maps=depth_maps_for_inpaint,
+            )
+
+    screen_splat_modes = {'screen_splat', 'screen_splat_edge', 'screen_splat_edge_conflict'}
+    if kwargs.get('surface_fusion_mode', 'pixel_best') in screen_splat_modes:
+        if crop_img:
+            raise RuntimeError('screen_splat surface_fusion_mode currently requires crop_img=False.')
+        from pointdreamer.screen_splat_surface import screen_splat_fuse
+
+        screen_splat_cfg = kwargs.get('screen_splat', {}) or {}
+        mode = kwargs.get('surface_fusion_mode')
+        edge_weight_strength = float(screen_splat_cfg.get('edge_weight_strength', 0.0))
+        conflict_tau = float(screen_splat_cfg.get('conflict_tau', 0.0))
+        if mode in {'screen_splat_edge', 'screen_splat_edge_conflict'}:
+            edge_weight_strength = float(screen_splat_cfg.get('edge_weight_strength', 1.0))
+        if mode == 'screen_splat_edge_conflict':
+            conflict_tau = float(screen_splat_cfg.get('conflict_tau', 0.04))
+
+        atlas_img, atlas_painted_mask = screen_splat_fuse(
+            inpainted_images,
+            vertices,
+            faces,
+            f_normals,
+            xatlas_dict,
+            cams,
+            base_dirs,
+            res,
+            xatlas_texture_res,
+            glctx,
+            splat_radius=int(screen_splat_cfg.get('splat_radius', 1)),
+            view_weight_power=float(screen_splat_cfg.get('view_weight_power', 1.5)),
+            min_view_weight=float(screen_splat_cfg.get('min_view_weight', 0.02)),
+            edge_weight_strength=edge_weight_strength,
+            conflict_tau=conflict_tau,
+        )
+        try:
+            logger.info(f'screen splat painted ratio: {atlas_painted_mask.float().mean().item():.6f}')
+        except:
+            pass
+        return vertices, uvs, faces, mesh_tex_idx, atlas_img, mask
+
     ''' Unproject inpainted 2D rendered images back to 3D'''
     start_unproject = time.time()
     complete_unseen_by_projection = (complete_unseen_by=='unproject')
@@ -174,7 +373,11 @@ def colorize_one_mesh(
                 cams,cam_res,base_dirs,
                 gb_pos,mask,per_atlas_pixel_face_id,
                 uv_centers,uv_scales,padding,inpaint_scale_factors,
-                mesh_normalized_depths,edge_dilate_kernels,save_img_path,complete_unseen_by_projection)
+                mesh_normalized_depths,edge_dilate_kernels,save_img_path,complete_unseen_by_projection,
+                fusion_mode=kwargs.get('surface_fusion_mode', 'pixel_best'),
+                sample_mode=kwargs.get('surface_sample_mode', 'nearest'),
+                agreement_temperature=kwargs.get('surface_agreement_temperature', 0.15),
+                agreement_sigma=kwargs.get('surface_agreement_sigma', 0.08))
     # point_view_ids = torch.ones_like(point_view_ids).to(device)*-100.0 # use this to directly predicting colors by 3D optimization
     # 
     to_inpaint_face_id = per_atlas_pixel_face_id[0][torch.logical_not(atlas_painted_mask)].unique()
@@ -305,6 +508,17 @@ def save_textured_mesh(vertices,uvs,faces,mesh_tex_idx,atlas_img,mask,output_roo
     rgba_atlas_img = np.concatenate([img,cat_mask],axis=-1)
     PIL.Image.fromarray(np.ascontiguousarray(rgba_atlas_img[::-1, :, :]), 'RGBA').save(
         os.path.join(output_root_path, 'others', 'atlas_wo_background.png'))
+
+
+def export_viewer_compatible_mesh(output_root_path):
+    src_models = os.path.join(output_root_path, 'models')
+    dst_models = os.path.join(output_root_path, 'models_viewerCompat')
+    os.makedirs(dst_models, exist_ok=True)
+    for name in ['model_normalized.obj', 'model_normalized.mtl']:
+        shutil.copy2(os.path.join(src_models, name), os.path.join(dst_models, name))
+    texture = PIL.Image.open(os.path.join(src_models, 'model_normalized.png')).convert('RGB')
+    flipped = np.flipud(np.asarray(texture)).copy()
+    PIL.Image.fromarray(flipped, 'RGB').save(os.path.join(dst_models, 'model_normalized.png'))
     
 
 
@@ -323,8 +537,22 @@ def prepare(cfg_file):
     if cfg.texture_gen_method == 'DDNM_inpaint':
         logger.info('Loading inpainter...')
         from models.DDNM.ddnm_inpainting import Inpainter
+        surface_adapter_cfg = cfg.get('surface_adapter', None)
+        adapter_checkpoint = None
+        adapter_config = 'configs/surface_texture_adapter.yaml'
+        adapter_strength = 1.0
+        if surface_adapter_cfg is not None and surface_adapter_cfg.get('enabled', False):
+            adapter_checkpoint = surface_adapter_cfg.get('checkpoint', None)
+            adapter_config = surface_adapter_cfg.get('config', adapter_config)
+            adapter_strength = surface_adapter_cfg.get('strength', adapter_strength)
+            logger.info(f'Loading SurfaceTextureAdapter: {adapter_checkpoint}')
 
-        inpainter = Inpainter(device)
+        inpainter = Inpainter(
+            device,
+            adapter_checkpoint=adapter_checkpoint,
+            adapter_config=adapter_config,
+            adapter_strength=adapter_strength,
+        )
         logger.info('inpainter loaded')
     
     # load cameras
@@ -449,6 +677,10 @@ def recon_one_textured_mesh(cfg,inpainter,POCO_net,camera_info,pc_file,name):
     logger.info(f'xatlas time: {time.time()-start} s')
           
     # generate texture by PointDreamer
+    # Free POCO and other GPU tensors before heavy inpainting to maximise VRAM
+    if POCO_net is not None:
+        POCO_net.cpu()
+    torch.cuda.empty_cache()
     
     logger.info('Generate texture by PointDreamer...')
     start = time.time()
@@ -462,7 +694,10 @@ def recon_one_textured_mesh(cfg,inpainter,POCO_net,camera_info,pc_file,name):
                                                                        device=device,logger=None,glctx=glctx,**cfg)
     logger.info(f'generate texture time: {time.time()-start} s')
     
-    save_textured_mesh(vertices,uvs,faces,mesh_tex_idx,atlas_img,mask,os.path.join(output_path,name))
+    mesh_output_path = os.path.join(output_path,name)
+    save_textured_mesh(vertices,uvs,faces,mesh_tex_idx,atlas_img,mask,mesh_output_path)
+    if cfg.get('export_viewer_compatible', False):
+        export_viewer_compatible_mesh(mesh_output_path)
     logger.info(f'total time: {time.time()-all_start} s')
     # # save glb
     # from utils.mesh import Mesh

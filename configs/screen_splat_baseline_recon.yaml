@@ -1,0 +1,55 @@
+exp_name: 'screen_splat_baseline_recon'
+exist_root_path: None
+
+dataset_name: google_scanned_objects
+cls_id: 'google_scanned_objects'
+input_pc_generate_method: 'kaolin'
+demo: False
+
+geo_root: None
+geo_from: 'POCO'
+load_exist_dense_img_path: None
+
+use_GT_geo_watertight: False
+use_GT_multi_view_img: False
+noise_stddev: None
+coords_scale: 1.0
+
+input_type: 'object'
+input_already_noisy: False
+
+save_dir: 'out_inference'
+output_path: 'output/10_大狠劲视觉补图/78_ScreenSplatFusion_MultiObject/source_runs'
+render_after_inference: True
+save_input_pc: True
+
+project2mesh: False
+texture_gen_method: 'nearest'
+
+camera_distribution: fibonacci_sphere
+cam_res: 256
+view_num: 8
+
+res: 256
+point_size: 1
+edge_point_size: 1
+
+point_validation_by_o3d: True
+hidden_point_removal_radius: 100
+refine_point_validation_by_remove_abnormal_depth: False
+refine_res: 512
+
+crop_img: False
+crop_padding: 0.05
+mask_ratio_thresh: 1.0
+
+edge_dilate_kernels: [5]
+optimize_from: 'None'
+xatlas_texture_res: 1024
+complete_unseen_by: neighbor
+
+surface_fusion_mode: 'face_best'
+surface_sample_mode: 'bilinear'
+
+smooth_mesh: False
+sample_num: 100000

@@ -1,0 +1,36 @@
+# Surface-Conditioned Texture Adapter first-pass config.
+
+data:
+  root: datasets/surface_texture_adapter/01_gso_clock_fixed_uv
+  image_size: 256
+  random_crop: null
+  cond_keys:
+    - sparse_rgb
+    - known_mask
+    - c_prior
+    - depth
+    - normal
+    - visibility
+    - surface_confidence
+
+adapter:
+  cond_channels: 13
+  base_channels: 64
+  target_unet_channels: 1024
+  inject_place: middle
+  init_zero: true
+
+training:
+  freeze_diffusion_backbone: true
+  batch_size: 1
+  lr: 0.0001
+  max_steps: 1000
+  save_every: 200
+  preview_every: 100
+  lambda_known: 0.0
+  mixed_precision: false
+
+inference:
+  enabled: true
+  checkpoint: null
+  fallback_to_ddnm_without_adapter: true
