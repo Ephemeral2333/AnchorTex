@@ -30,4 +30,8 @@ dist/
 
 local_readme.md
 datasets/
+!models/DDNM/datasets/
+!models/DDNM/datasets/surface_adapter_dataset.py
 eval_gso/
+archive/
+.codex/
