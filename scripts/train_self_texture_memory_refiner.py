@@ -36,9 +36,10 @@ from scripts.train_scn_view_residual_refiner import (
 
 
 class SelfTextureDataset(Dataset):
-    def __init__(self, views_dir: Path, view_num: int, size: int, samples_per_view: int) -> None:
+    def __init__(self, views_dir: Path, view_num: int, size: int, samples_per_view: int, holdout_target: str) -> None:
         self.items = []
         self.size = size
+        self.holdout_target = holdout_target
         for view_idx in range(view_num):
             base = load_rgb(views_dir / f"{view_idx}_inpainted.png", size)
             c_prior = load_rgb(views_dir / f"{view_idx}_c_prior.png", size)
@@ -95,11 +96,12 @@ class SelfTextureDataset(Dataset):
         base_corrupt = base * (1.0 - holdout) + blur_base * holdout
         prior_corrupt = c_prior * (1.0 - holdout) + blur_prior * holdout
         cond = torch.cat([base_corrupt, prior_corrupt, holdout, base_corrupt - prior_corrupt], dim=0)
+        target = item["target"] if self.holdout_target == "target_known" else c_prior
         return {
             "view_idx": item["view_idx"],
             "cond": cond,
             "base": base_corrupt,
-            "target": c_prior,
+            "target": target,
             "loss_mask": holdout,
             "real_base": item["base"],
             "real_c_prior": item["c_prior"],
@@ -193,13 +195,15 @@ def main() -> int:
     parser.add_argument("--width", type=int, default=64)
     parser.add_argument("--residual-scale", type=float, default=0.16)
     parser.add_argument("--grad-weight", type=float, default=0.1)
+    parser.add_argument("--holdout-target", choices=["c_prior", "target_known"], default="c_prior",
+                        help="Use c_prior or observed target colors on synthetic known-region holdouts.")
     parser.add_argument("--save-every", type=int, default=500)
     args = parser.parse_args()
 
     device = torch.device(args.device if torch.cuda.is_available() or args.device == "cpu" else "cpu")
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    dataset = SelfTextureDataset(Path(args.views), args.view_num, args.size, args.samples_per_view)
+    dataset = SelfTextureDataset(Path(args.views), args.view_num, args.size, args.samples_per_view, args.holdout_target)
     loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=True, drop_last=True)
     model = SCNViewResidualRefiner(width=args.width, residual_scale=args.residual_scale).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)

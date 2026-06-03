@@ -256,6 +256,10 @@ def main() -> int:
     parser.add_argument("--gate-init", type=float, default=-2.0)
     parser.add_argument("--force-gate-one", action="store_true")
     parser.add_argument("--loss-mask-mode", choices=["unknown", "visible_unknown", "confidence_unknown"], default="unknown")
+    parser.add_argument("--train-names", nargs="*", default=None,
+                        help="Optional exact object names to include in training.")
+    parser.add_argument("--train-name-substrings", nargs="*", default=None,
+                        help="Optional substrings; keep train objects whose names contain any of them.")
     parser.add_argument("--save-every", type=int, default=500)
     args = parser.parse_args()
 
@@ -265,6 +269,12 @@ def main() -> int:
 
     scn_root = Path(args.scn_root)
     train_views = sorted(p / "views" for p in scn_root.iterdir() if p.is_dir() and p.name != args.eval_name and (p / "views").exists())
+    if args.train_names is not None:
+        keep = set(args.train_names)
+        train_views = [p for p in train_views if p.parent.name in keep]
+    if args.train_name_substrings is not None:
+        needles = tuple(args.train_name_substrings)
+        train_views = [p for p in train_views if any(s in p.parent.name for s in needles)]
     eval_views = scn_root / args.eval_name / "views"
     if not eval_views.exists():
         raise FileNotFoundError(f"Missing eval views: {eval_views}")
