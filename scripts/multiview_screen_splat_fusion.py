@@ -330,6 +330,10 @@ def main() -> int:
     parser.add_argument("--learned-confidence", default=None,
                         help="Path to confidence.pt or a directory with {i}_confidence.png maps.")
     parser.add_argument("--learned-confidence-powers", nargs="+", type=float, default=[1.0, 1.5, 2.0])
+    parser.add_argument("--learned-confidence-floors", nargs="+", type=float, default=[0.0],
+                        help="Optional floors applied as floor + (1-floor)*confidence before power sweep.")
+    parser.add_argument("--learned-confidence-final-weight-powers", nargs="+", type=float, default=[1.0, 1.5],
+                        help="Final atlas write weight powers to sweep for learned-confidence variants.")
     parser.add_argument("--learned-confidence-conflict-taus", nargs="+", type=float, default=[0.04],
                         help="Conflict tau values to sweep for learned-confidence variants.")
     args = parser.parse_args()
@@ -508,35 +512,40 @@ def main() -> int:
                 print(row, flush=True)
 
         if suffix == "inpainted" and args.learned_confidence:
-            learned_confidence = load_confidence_maps(Path(args.learned_confidence), cfg.view_num, cfg.res, device)
+            raw_learned_confidence = load_confidence_maps(Path(args.learned_confidence), cfg.view_num, cfg.res, device)
             learned_specs = []
             for tau in args.learned_confidence_conflict_taus:
                 tau_tag = str(tau).replace(".", "").rstrip("0") or "0"
-                for power in args.learned_confidence_powers:
-                    power_tag = str(power).replace(".", "p")
-                    learned_specs.append(
-                        {
-                            "name": f"learnedConf_p{power_tag}_conflictTau{tau_tag}",
-                            "confidence_power": power,
-                            "final_weight_power": 1.0,
-                            "conflict_tau": tau,
-                            "edge_weight_strength": 0.0,
-                        }
-                    )
-                    learned_specs.append(
-                        {
-                            "name": f"learnedConf_p{power_tag}_selective15_conflictTau{tau_tag}",
-                            "confidence_power": power,
-                            "final_weight_power": 1.5,
-                            "conflict_tau": tau,
-                            "edge_weight_strength": 0.0,
-                        }
-                    )
+                for floor in args.learned_confidence_floors:
+                    floor_tag = str(floor).replace(".", "p")
+                    for power in args.learned_confidence_powers:
+                        power_tag = str(power).replace(".", "p")
+                        prefix = f"learnedConf_p{power_tag}"
+                        if floor > 0.0:
+                            prefix = f"{prefix}_floor{floor_tag}"
+                        for final_weight_power in args.learned_confidence_final_weight_powers:
+                            final_tag = ""
+                            if final_weight_power != 1.0:
+                                final_tag = f"_selective{str(final_weight_power).replace('.', '')}"
+                            learned_specs.append(
+                                {
+                                    "name": f"{prefix}{final_tag}_conflictTau{tau_tag}",
+                                    "confidence_floor": floor,
+                                    "confidence_power": power,
+                                    "final_weight_power": final_weight_power,
+                                    "conflict_tau": tau,
+                                    "edge_weight_strength": 0.0,
+                                }
+                            )
             for spec in learned_specs:
                 name = f"screenSplat_{suffix}_weighted_{spec['name']}"
                 variant_dir = out_dir / name
                 (variant_dir / "models").mkdir(parents=True, exist_ok=True)
                 (variant_dir / "others").mkdir(parents=True, exist_ok=True)
+                floor = float(spec["confidence_floor"])
+                learned_confidence = raw_learned_confidence
+                if floor > 0.0:
+                    learned_confidence = (floor + (1.0 - floor) * learned_confidence).clamp(1e-4, 1.0)
                 atlas, painted = screen_splat_fuse(
                     images,
                     vertices,

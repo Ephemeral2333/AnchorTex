@@ -219,9 +219,44 @@ scripts/train_surface_splat_confidence.py
 scripts/multiview_screen_splat_fusion.py
   支持 --learned-confidence
   支持 learned confidence power sweep
+  支持 learned confidence floor / final-weight sweep
+
+scripts/export_rich_scn_refiner_views.py
+  把 LOO residual refiner 批量导出为可复用 candidate views
+
+scripts/train_surface_write_gate.py
+  训练 no-target-at-test surface write gate
+  支持 single-head gate 和 dual-head color/confidence gate
 ```
 
 这个实现用于证明 confidence-only 的上界，而不是最终第二创新。
+
+2026-06-03 的最新 no-target LOO Tag 实验结论：
+
+```text
+SCN45 Screen-Splat baseline unknown：0.079853
+
+raw residual candidate + learned confidence best：
+  0.079365
+  output/10_大狠劲视觉补图/142_SurfaceWriteGateBceStrongConfidenceTauWide_LOO_Tag_step1500
+
+hybrid residual views + learned confidence best：
+  0.079072
+  output/10_大狠劲视觉补图/145_SurfaceWriteGateBceStrongHybridConfidence_LOO_Tag_step1200
+
+dual-head color/confidence gate：
+  view-level best 到 0.050756，超过 single-head；
+  但 mesh best 回落到约 0.079418，说明只提升 held-out view 不等于提升 atlas consistency。
+```
+
+阶段性判断：
+
+```text
+1. learned confidence 不是死路，作为写入权重可稳定超过 SCN45 baseline。
+2. confidence-only 收益仍是千分级，不能作为“突破性”第二创新。
+3. hybrid views + learned confidence 是目前最强可部署组合，但提升幅度仍不够明显。
+4. dual-head 的方向有价值，但 color gate 不能只追 view-level MAE；需要引入 surface-memory / atlas-consistency 监督，否则会过度写入 candidate，破坏 mesh。
+```
 
 下一步真正要做的版本：
 
