@@ -330,6 +330,8 @@ def main() -> int:
     parser.add_argument("--learned-confidence", default=None,
                         help="Path to confidence.pt or a directory with {i}_confidence.png maps.")
     parser.add_argument("--learned-confidence-powers", nargs="+", type=float, default=[1.0, 1.5, 2.0])
+    parser.add_argument("--learned-confidence-conflict-taus", nargs="+", type=float, default=[0.04],
+                        help="Conflict tau values to sweep for learned-confidence variants.")
     args = parser.parse_args()
 
     device = torch.device(args.device if torch.cuda.is_available() or args.device == "cpu" else "cpu")
@@ -508,25 +510,28 @@ def main() -> int:
         if suffix == "inpainted" and args.learned_confidence:
             learned_confidence = load_confidence_maps(Path(args.learned_confidence), cfg.view_num, cfg.res, device)
             learned_specs = []
-            for power in args.learned_confidence_powers:
-                learned_specs.append(
-                    {
-                        "name": f"learnedConf_p{str(power).replace('.', 'p')}_conflictTau004",
-                        "confidence_power": power,
-                        "final_weight_power": 1.0,
-                        "conflict_tau": 0.04,
-                        "edge_weight_strength": 0.0,
-                    }
-                )
-                learned_specs.append(
-                    {
-                        "name": f"learnedConf_p{str(power).replace('.', 'p')}_selective15_conflictTau004",
-                        "confidence_power": power,
-                        "final_weight_power": 1.5,
-                        "conflict_tau": 0.04,
-                        "edge_weight_strength": 0.0,
-                    }
-                )
+            for tau in args.learned_confidence_conflict_taus:
+                tau_tag = str(tau).replace(".", "").rstrip("0") or "0"
+                for power in args.learned_confidence_powers:
+                    power_tag = str(power).replace(".", "p")
+                    learned_specs.append(
+                        {
+                            "name": f"learnedConf_p{power_tag}_conflictTau{tau_tag}",
+                            "confidence_power": power,
+                            "final_weight_power": 1.0,
+                            "conflict_tau": tau,
+                            "edge_weight_strength": 0.0,
+                        }
+                    )
+                    learned_specs.append(
+                        {
+                            "name": f"learnedConf_p{power_tag}_selective15_conflictTau{tau_tag}",
+                            "confidence_power": power,
+                            "final_weight_power": 1.5,
+                            "conflict_tau": tau,
+                            "edge_weight_strength": 0.0,
+                        }
+                    )
             for spec in learned_specs:
                 name = f"screenSplat_{suffix}_weighted_{spec['name']}"
                 variant_dir = out_dir / name

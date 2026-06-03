@@ -136,6 +136,25 @@ target-view oracle unknown：0.072393
 
 也就是 residual view correction 把 error gap 明显往 target oracle 方向推进，而 learned confidence 只能提供小幅保护。
 
+118/120 进一步做了“可见效果优先”的组合诊断：
+
+```text
+原 SCN45 Screen-Splat unknown：0.079853
+residual-only mesh best unknown：0.075340
+residual views + oracle confidence tau sweep best unknown：0.074735
+target-view oracle unknown：0.072393
+```
+
+可视化对比：
+
+```text
+output/10_大狠劲视觉补图/120_ReproVisibleBreakthrough_ResidualConfidenceComparison/
+  mesh_texture_comparison.png
+  mesh_texture_zoom_comparison.png
+```
+
+在 Tag_Dishtowel_Basket 的 view02/view05/view06 上，baseline 的红白条纹仍是大片糊纹；residualConf 版本恢复出更密、更连续的织物细条纹，已经肉眼接近 targetOracle。注意：这里的 oracle confidence 使用 target-error 生成，只能作为上界/诊断；可部署版本需要把这个 confidence/gate 学出来，或用 surface-memory 一致性替代 target supervision。
+
 同时 104/114 的 object-level LOO 结果说明：
 
 ```text
