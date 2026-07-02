@@ -35,3 +35,4 @@ datasets/
 eval_gso/
 archive/
 .codex/
+.claude/

@@ -42,6 +42,9 @@ def copy_external_views(views_root: Path, object_name: str, run_dir: Path, view_
         if not inpainted.exists():
             raise FileNotFoundError(f"Missing external view: {inpainted}")
         shutil.copy2(inpainted, dst / f"{idx}_inpainted.png")
+        confidence = src / f"{idx}_confidence.png"
+        if confidence.exists():
+            shutil.copy2(confidence, dst / f"{idx}_confidence.png")
 
 
 def make_viewer_compatible_default(run_dir: Path) -> None:

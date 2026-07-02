@@ -30,6 +30,7 @@ import time
 
 import argparse
 import kiui
+import PIL.Image
 print('finish import')
 kiui.seed_everything(42)
 
@@ -336,6 +337,18 @@ def colorize_one_mesh(
         mode = kwargs.get('surface_fusion_mode')
         edge_weight_strength = float(screen_splat_cfg.get('edge_weight_strength', 0.0))
         conflict_tau = float(screen_splat_cfg.get('conflict_tau', 0.0))
+        source_confidence = None
+        confidence_power = float(screen_splat_cfg.get('confidence_power', 1.0))
+        if bool(screen_splat_cfg.get('load_source_confidence', False)):
+            confs = []
+            for i in range(view_num):
+                conf_path = os.path.join(save_img_path, f'{i}_confidence.png')
+                if not os.path.exists(conf_path):
+                    raise FileNotFoundError(f'Missing source confidence map: {conf_path}')
+                conf = PIL.Image.open(conf_path).convert('L').resize((res, res), PIL.Image.Resampling.BICUBIC)
+                conf_np = np.asarray(conf).astype(np.float32) / 255.0
+                confs.append(torch.from_numpy(conf_np[None]).to(device).float().clamp_min(1e-4))
+            source_confidence = torch.stack(confs, dim=0)
         if mode in {'screen_splat_edge', 'screen_splat_edge_conflict'}:
             edge_weight_strength = float(screen_splat_cfg.get('edge_weight_strength', 1.0))
         if mode == 'screen_splat_edge_conflict':
@@ -357,6 +370,8 @@ def colorize_one_mesh(
             min_view_weight=float(screen_splat_cfg.get('min_view_weight', 0.02)),
             edge_weight_strength=edge_weight_strength,
             conflict_tau=conflict_tau,
+            source_confidence=source_confidence,
+            confidence_power=confidence_power,
         )
         try:
             logger.info(f'screen splat painted ratio: {atlas_painted_mask.float().mean().item():.6f}')
@@ -464,7 +479,26 @@ def colorize_one_mesh(
 
 
 
-def save_textured_mesh(vertices,uvs,faces,mesh_tex_idx,atlas_img,mask,output_root_path):
+TEXTURE_EXPORT_RESAMPLE = {
+    'nearest': PIL.Image.Resampling.NEAREST,
+    'box': PIL.Image.Resampling.BOX,
+    'bilinear': PIL.Image.Resampling.BILINEAR,
+    'hamming': PIL.Image.Resampling.HAMMING,
+    'bicubic': PIL.Image.Resampling.BICUBIC,
+    'lanczos': PIL.Image.Resampling.LANCZOS,
+}
+
+
+def _texture_resample_mode(name):
+    key = str(name or 'bicubic').lower()
+    if key not in TEXTURE_EXPORT_RESAMPLE:
+        raise ValueError(f'Unknown texture_export_resample={name}. Choices: {sorted(TEXTURE_EXPORT_RESAMPLE)}')
+    return TEXTURE_EXPORT_RESAMPLE[key]
+
+
+def save_textured_mesh(
+        vertices,uvs,faces,mesh_tex_idx,atlas_img,mask,output_root_path,
+        texture_export_resolution=None, texture_export_resample='bicubic'):
     '''
     atlas_image: [res,res,3]
     mask: [1,res,res,1], bool
@@ -499,12 +533,35 @@ def save_textured_mesh(vertices,uvs,faces,mesh_tex_idx,atlas_img,mask,output_roo
     # img = img * (1 - dilate_mask) + dilate_img * dilate_mask
     img = img.clip(0, 255).astype(np.uint8)
 
+    export_resolution = None
+    if texture_export_resolution is not None:
+        export_resolution = int(texture_export_resolution)
+        if export_resolution <= 0:
+            export_resolution = None
+    if export_resolution is not None and img.shape[:2] != (export_resolution, export_resolution):
+        PIL.Image.fromarray(np.ascontiguousarray(img[::-1, :, :]), 'RGB').save(
+            os.path.join(output_root_path, 'models', 'model_normalized_before_mipmap.png'))
+        resample = _texture_resample_mode(texture_export_resample)
+        img = np.asarray(
+            PIL.Image.fromarray(np.ascontiguousarray(img), 'RGB').resize(
+                (export_resolution, export_resolution), resample
+            ),
+            dtype=np.uint8,
+        )
+
     print('img.shape',img.shape)
     PIL.Image.fromarray(np.ascontiguousarray(img[::-1, :, :]), 'RGB').save(
         os.path.join(output_root_path, 'models', 'model_normalized.png'))
     
     # Also save atlas without background
     cat_mask = (mask[0].long()*255).detach().cpu().numpy().astype(np.uint8) # from [1,res,res,1] to [res,res,1]
+    if export_resolution is not None and cat_mask.shape[:2] != (export_resolution, export_resolution):
+        cat_mask = np.asarray(
+            PIL.Image.fromarray(cat_mask[:, :, 0], 'L').resize(
+                (export_resolution, export_resolution), PIL.Image.Resampling.NEAREST
+            ),
+            dtype=np.uint8,
+        )[:, :, None]
     rgba_atlas_img = np.concatenate([img,cat_mask],axis=-1)
     PIL.Image.fromarray(np.ascontiguousarray(rgba_atlas_img[::-1, :, :]), 'RGBA').save(
         os.path.join(output_root_path, 'others', 'atlas_wo_background.png'))
@@ -695,7 +752,11 @@ def recon_one_textured_mesh(cfg,inpainter,POCO_net,camera_info,pc_file,name):
     logger.info(f'generate texture time: {time.time()-start} s')
     
     mesh_output_path = os.path.join(output_path,name)
-    save_textured_mesh(vertices,uvs,faces,mesh_tex_idx,atlas_img,mask,mesh_output_path)
+    save_textured_mesh(
+        vertices,uvs,faces,mesh_tex_idx,atlas_img,mask,mesh_output_path,
+        texture_export_resolution=cfg.get('texture_export_resolution', None),
+        texture_export_resample=cfg.get('texture_export_resample', 'bicubic'),
+    )
     if cfg.get('export_viewer_compatible', False):
         export_viewer_compatible_mesh(mesh_output_path)
     logger.info(f'total time: {time.time()-all_start} s')

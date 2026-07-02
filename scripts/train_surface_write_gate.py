@@ -50,12 +50,12 @@ def image_grad(rgb: torch.Tensor) -> torch.Tensor:
     return (mag / mag.flatten().quantile(0.90).clamp_min(1e-4)).clamp(0, 2) / 2
 
 
-def find_object_dirs(candidate_root: Path, eval_name: str, names: list[str] | None) -> list[Path]:
+def find_object_dirs(candidate_root: Path, eval_names: set[str], names: list[str] | None) -> list[Path]:
     dirs = sorted(p for p in candidate_root.iterdir() if (p / "views").exists())
     if names is not None:
         keep = set(names)
         dirs = [p for p in dirs if p.name in keep]
-    return [p for p in dirs if p.name != eval_name]
+    return [p for p in dirs if p.name not in eval_names]
 
 
 class SurfaceWriteGateDataset(Dataset):
@@ -142,6 +142,29 @@ class SurfaceWriteGateDataset(Dataset):
         }
 
 
+class CachedTrainingDataset(Dataset):
+    def __init__(self, source: Dataset, device: torch.device) -> None:
+        self.items = []
+        for idx in range(len(source)):
+            item = source[idx]
+            self.items.append(
+                {
+                    "features": item["features"].to(device),
+                    "base": item["base"].to(device),
+                    "candidate": item["candidate"].to(device),
+                    "target": item["target"].to(device),
+                    "unknown": item["unknown"].to(device),
+                    "oracle": item["oracle"].to(device),
+                }
+            )
+
+    def __len__(self) -> int:
+        return len(self.items)
+
+    def __getitem__(self, idx: int) -> dict:
+        return self.items[idx]
+
+
 class SurfaceWriteGateNet(nn.Module):
     def __init__(self, in_channels: int = 30, width: int = 64, dual_head: bool = False) -> None:
         super().__init__()
@@ -176,9 +199,18 @@ def predict_gates(model: SurfaceWriteGateNet, features: torch.Tensor, unknown: t
 
 
 @torch.no_grad()
-def evaluate_and_export(model, dataset: SurfaceWriteGateDataset, out_dir: Path, device: torch.device, step: int, size: int) -> dict:
+def evaluate_and_export(
+    model,
+    dataset: SurfaceWriteGateDataset,
+    out_dir: Path,
+    device: torch.device,
+    step: int,
+    size: int,
+    views_out: Path | None = None,
+) -> dict:
     model.eval()
-    views_out = out_dir / f"step_{step:05d}" / "views"
+    if views_out is None:
+        views_out = out_dir / f"step_{step:05d}" / "views"
     views_out.mkdir(parents=True, exist_ok=True)
     rows = []
     preview_rows = []
@@ -261,7 +293,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate-root", required=True)
     parser.add_argument("--buffer-root", default="datasets/surface_texture_adapter/04_gso_full")
-    parser.add_argument("--eval-name", required=True)
+    parser.add_argument("--eval-name", default=None)
+    parser.add_argument("--eval-names", nargs="*", default=None)
     parser.add_argument("--out", required=True)
     parser.add_argument("--train-names", nargs="*", default=None)
     parser.add_argument("--view-num", type=int, default=8)
@@ -279,23 +312,35 @@ def main() -> int:
     parser.add_argument("--no-worse-weight", type=float, default=0.4)
     parser.add_argument("--dual-head", action="store_true",
                         help="Use separate color and confidence gates.")
+    parser.add_argument("--cache-train-samples", action="store_true")
+    parser.add_argument("--cache-device", default="cuda", choices=["cpu", "cuda"])
     args = parser.parse_args()
 
     device = torch.device(args.device if torch.cuda.is_available() or args.device == "cpu" else "cpu")
     candidate_root = Path(args.candidate_root)
-    train_dirs = find_object_dirs(candidate_root, args.eval_name, args.train_names)
-    eval_dir = candidate_root / args.eval_name
-    if not eval_dir.exists():
-        raise FileNotFoundError(f"Missing eval candidate: {eval_dir}")
+    eval_names = args.eval_names if args.eval_names else ([args.eval_name] if args.eval_name else [])
+    if not eval_names:
+        raise ValueError("Provide --eval-name or --eval-names.")
+    train_dirs = find_object_dirs(candidate_root, set(eval_names), args.train_names)
+    eval_dirs = []
+    for eval_name in eval_names:
+        eval_dir = candidate_root / eval_name
+        if not eval_dir.exists():
+            raise FileNotFoundError(f"Missing eval candidate: {eval_dir}")
+        eval_dirs.append(eval_dir)
     train_dataset = SurfaceWriteGateDataset(train_dirs, Path(args.buffer_root), args.size, args.view_num, args.oracle_tau, args.oracle_margin)
-    eval_dataset = SurfaceWriteGateDataset([eval_dir], Path(args.buffer_root), args.size, args.view_num, args.oracle_tau, args.oracle_margin)
+    if args.cache_train_samples:
+        cache_device = device if args.cache_device == "cuda" and device.type == "cuda" else torch.device("cpu")
+        print({"cache_train_samples": len(train_dataset), "cache_device": str(cache_device)}, flush=True)
+        train_dataset = CachedTrainingDataset(train_dataset, cache_device)
     loader = DataLoader(train_dataset, batch_size=args.batch_size, shuffle=True, drop_last=True, num_workers=0)
     model = SurfaceWriteGateNet(width=args.width, dual_head=args.dual_head).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    last_eval = evaluate_and_export(model, eval_dataset, out_dir, device, 0, args.size)
+    eval_dataset = SurfaceWriteGateDataset([eval_dirs[0]], Path(args.buffer_root), args.size, args.view_num, args.oracle_tau, args.oracle_margin)
+    last_eval = evaluate_and_export(model, eval_dataset, out_dir / eval_names[0], device, 0, args.size)
     print({"step": 0, **last_eval["summary"]}, flush=True)
     step = 0
     while step < args.max_steps:
@@ -332,18 +377,32 @@ def main() -> int:
                     "confidence": float(confidence_mean.item()),
                 }, flush=True)
             if step % args.save_every == 0 or step >= args.max_steps:
-                last_eval = evaluate_and_export(model, eval_dataset, out_dir, device, step, args.size)
+                eval_dataset = SurfaceWriteGateDataset([eval_dirs[0]], Path(args.buffer_root), args.size, args.view_num, args.oracle_tau, args.oracle_margin)
+                last_eval = evaluate_and_export(model, eval_dataset, out_dir / eval_names[0], device, step, args.size)
                 torch.save({"model": model.state_dict(), "args": vars(args), "summary": last_eval["summary"]}, out_dir / f"write_gate_step_{step:05d}.pt")
                 print({"eval": last_eval["summary"]}, flush=True)
             if step >= args.max_steps:
                 break
 
+    exported = {}
+    all_rows = []
+    for eval_name, eval_dir in zip(eval_names, eval_dirs):
+        eval_dataset = SurfaceWriteGateDataset([eval_dir], Path(args.buffer_root), args.size, args.view_num, args.oracle_tau, args.oracle_margin)
+        result = evaluate_and_export(model, eval_dataset, out_dir / eval_name, device, step, args.size, out_dir / eval_name / "views")
+        exported[eval_name] = result["summary"]
+        all_rows.extend(result["rows"])
     with (out_dir / "metrics.csv").open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=last_eval["rows"][0].keys())
+        writer = csv.DictWriter(f, fieldnames=all_rows[0].keys())
         writer.writeheader()
-        writer.writerows(last_eval["rows"])
-    (out_dir / "summary.json").write_text(json.dumps(last_eval["summary"], indent=2, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps(last_eval["summary"], indent=2, ensure_ascii=False))
+        writer.writerows(all_rows)
+    summary = {
+        "eval_names": eval_names,
+        "exported": exported,
+        "checkpoint": str(out_dir / f"write_gate_step_{step:05d}.pt"),
+        "train_objects": len(train_dirs),
+    }
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0
 
 

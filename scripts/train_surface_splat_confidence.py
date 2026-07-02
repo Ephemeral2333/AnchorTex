@@ -151,6 +151,26 @@ class SurfaceSplatConfidenceDataset(Dataset):
         }
 
 
+class CachedTrainingDataset(Dataset):
+    def __init__(self, source: Dataset, device: torch.device) -> None:
+        self.items = []
+        for idx in range(len(source)):
+            item = source[idx]
+            self.items.append(
+                {
+                    "features": item["features"].to(device),
+                    "target": item["target"].to(device),
+                    "weight": item["weight"].to(device),
+                }
+            )
+
+    def __len__(self) -> int:
+        return len(self.items)
+
+    def __getitem__(self, idx: int) -> dict:
+        return self.items[idx]
+
+
 class ResBlock(nn.Module):
     def __init__(self, channels: int) -> None:
         super().__init__()
@@ -293,7 +313,8 @@ def main() -> int:
     parser.add_argument("--buffer-root", default="datasets/surface_texture_adapter/04_gso_full")
     parser.add_argument("--names", nargs="*", default=None)
     parser.add_argument("--exclude-names", nargs="*", default=[])
-    parser.add_argument("--eval-name", required=True)
+    parser.add_argument("--eval-name", default=None)
+    parser.add_argument("--eval-names", nargs="*", default=None)
     parser.add_argument("--out", required=True)
     parser.add_argument("--size", type=int, default=256)
     parser.add_argument("--view-num", type=int, default=8)
@@ -305,6 +326,8 @@ def main() -> int:
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--checkpoint", default=None)
     parser.add_argument("--eval-only", action="store_true")
+    parser.add_argument("--cache-train-samples", action="store_true")
+    parser.add_argument("--cache-device", default="cuda", choices=["cpu", "cuda"])
     parser.add_argument("--oracle-confidence", action="store_true",
                         help="Export confidence maps directly from target error for upper-bound diagnostics.")
     args = parser.parse_args()
@@ -314,25 +337,32 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     views_root = Path(args.views_root)
     buffer_root = Path(args.buffer_root)
-    eval_view = views_root / args.eval_name / "views"
-    if not eval_view.exists():
-        raise FileNotFoundError(f"Missing eval views: {eval_view}")
+    eval_names = args.eval_names if args.eval_names else ([args.eval_name] if args.eval_name else [])
+    if not eval_names:
+        raise ValueError("Provide --eval-name or --eval-names.")
+    for eval_name in eval_names:
+        eval_view = views_root / eval_name / "views"
+        if not eval_view.exists():
+            raise FileNotFoundError(f"Missing eval views: {eval_view}")
 
     if args.oracle_confidence:
-        result = export_oracle_confidence(
-            eval_view,
-            buffer_root,
-            out_dir / args.eval_name,
-            args.size,
-            args.tau,
-            args.view_num,
-        )
+        exported = {}
+        for eval_name in eval_names:
+            result = export_oracle_confidence(
+                views_root / eval_name / "views",
+                buffer_root,
+                out_dir / eval_name,
+                args.size,
+                args.tau,
+                args.view_num,
+            )
+            exported[eval_name] = result
         summary = {
-            "eval_name": args.eval_name,
+            "eval_names": eval_names,
             "views_root": str(views_root),
             "buffer_root": str(buffer_root),
             "oracle_confidence": True,
-            **result,
+            "exported": exported,
         }
         (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
         print(json.dumps(summary, indent=2, ensure_ascii=False))
@@ -344,11 +374,15 @@ def main() -> int:
         model.load_state_dict(state["model"] if "model" in state else state)
 
     if not args.eval_only:
-        exclude = set(args.exclude_names) | {args.eval_name}
+        exclude = set(args.exclude_names) | set(eval_names)
         train_dirs = find_views(views_root, args.names, exclude)
         if not train_dirs:
             raise RuntimeError("No training views found.")
         ds = SurfaceSplatConfidenceDataset(train_dirs, buffer_root, args.size, args.tau, args.view_num)
+        if args.cache_train_samples:
+            cache_device = device if args.cache_device == "cuda" and device.type == "cuda" else torch.device("cpu")
+            print({"cache_train_samples": len(ds), "cache_device": str(cache_device)}, flush=True)
+            ds = CachedTrainingDataset(ds, cache_device)
         loader = DataLoader(ds, batch_size=args.batch_size, shuffle=True, num_workers=0, drop_last=True)
         opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
         log_rows = []
@@ -376,22 +410,25 @@ def main() -> int:
             writer.writeheader()
             writer.writerows(log_rows)
 
-    result = export_confidence(
-        model,
-        eval_view,
-        buffer_root,
-        out_dir / args.eval_name,
-        args.size,
-        args.tau,
-        device,
-        args.view_num,
-    )
+    exported = {}
+    for eval_name in eval_names:
+        result = export_confidence(
+            model,
+            views_root / eval_name / "views",
+            buffer_root,
+            out_dir / eval_name,
+            args.size,
+            args.tau,
+            device,
+            args.view_num,
+        )
+        exported[eval_name] = result
     summary = {
-        "eval_name": args.eval_name,
+        "eval_names": eval_names,
         "views_root": str(views_root),
         "buffer_root": str(buffer_root),
         "checkpoint": str(out_dir / "confidence_model.pt") if not args.eval_only else args.checkpoint,
-        **result,
+        "exported": exported,
     }
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(summary, indent=2, ensure_ascii=False))

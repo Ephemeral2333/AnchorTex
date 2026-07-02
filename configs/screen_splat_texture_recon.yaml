@@ -47,6 +47,8 @@ mask_ratio_thresh: 1.0
 edge_dilate_kernels: [5]
 optimize_from: 'None'
 xatlas_texture_res: 1024
+texture_export_resolution: null
+texture_export_resample: bicubic
 complete_unseen_by: neighbor
 
 surface_fusion_mode: 'screen_splat'
