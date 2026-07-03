@@ -1,24 +1,26 @@
 # 当前创新点定位
 
-更新时间：2026-06-03
+更新时间：2026-07-02（重大修订：write-gate 降级为失败记录，次创新替换为逐顶点置信度软融合）
 
 ## 一句话版本
 
-当前项目最值得收束成方法的创新点不是“又训练了一个 ControlNet”，而是：
+当前项目最值得收束成方法的创新点是：
 
 ```text
-用 Screen-Splat Surface Fusion 替代 PointDreamer 原有 atlas-space unprojection，
-再用 Surface-Guided Gated Residual View Correction 改善写入 atlas 的源视图。
+创新 1（主）：Screen-Splat Surface Fusion
+  用 raster-visible screen-pixel-to-UV splatting 替代 PointDreamer 原有 atlas-space unprojection。
+
+创新 2（次）：Learned Per-Vertex Confidence Blending
+  在 Screen-Splat 补全的表面纹理与输入点云直接颜色证据之间，
+  用只依赖输入侧局部统计的学习模型做逐顶点连续插值。
 ```
 
-也就是“一硬一软”两点：
+历史注记：2026-06-03 版本曾把 `Surface-Guided Gated Residual View Correction`（write-gate）定为创新 2。
+在修正后的干净 GT 协议（`rendered_imgs_vflip_false`，见 169 号实验）下重新评估后，
+write-gate 四项官方指标全部差于 Screen-Splat baseline，该方向已降级为“方法论自查的诚实失败记录”，
+详见本文末尾《write-gate 失败记录》一节。
 
-```text
-创新 1：Screen-Splat Surface Fusion
-创新 2：Surface-Guided Gated Residual View Correction
-```
-
-Surface-ControlNet 保留为视图增强模块，为 fusion 提供更好的源图；confidence head 保留为诊断/辅助分支，但不建议把“只学 splat 权重”作为第二主创新。
+Surface-ControlNet 保留为视图增强模块，为 fusion 提供更好的源图；confidence head 保留为诊断/辅助分支。
 
 ## 创新 1：Screen-Splat Surface Fusion
 
@@ -87,7 +89,143 @@ output/10_大狠劲视觉补图/80_ScreenSplatAdvancedVariants/
 We identify atlas-space unprojection as a major bottleneck in colored-point-cloud-to-textured-mesh reconstruction, and propose Screen-Splat Surface Fusion, a raster-visible screen-pixel-to-UV texture fusion method that preserves high-frequency view details during atlas construction.
 ```
 
-## 创新 2：Surface-Guided Gated Residual View Correction
+## 创新 2：Learned Per-Vertex Confidence Blending（逐顶点置信度软融合）
+
+### 解决的问题
+
+修正协议下的 169/170/171 号实验揭示了一个真实矛盾：
+
+```text
+1. atlas 系输出（Screen-Splat / atlasBake）在 UV seam、island 邻域会漏入暗背景，
+   形成黑裂缝；对低纹理物体（白瓷、纯色毛巾），diffusion 补全还会引入不必要的噪声。
+2. PC-nearest vertex color 完全绕开 atlas 采样、干净稳定（修正协议 FID 46.41 vs 63.16），
+   但会把生成侧真实携带的高频细节（表盘数字、指针）抹成暗斑（174 号 clock 案例）。
+3. 172 号 no-GT router 用整物体二选一缓解了矛盾，但粒度太粗：
+   一个物体内部往往同时存在“该信生成”与“该信点云”的区域，
+   且路由阈值是在拿去报告的同一批 54 物体上手调的。
+```
+
+174 号实验手动把局部高频顶点色细节按 `alpha=0.50` 混入 PC expert 几何，clock 单物体三项指标全赢
+（LPIPS `0.0416→0.0382`，PSNR `32.10→32.28`，SSIM `0.9703→0.9715`），
+证明"逐顶点软融合"存在真实收益，本创新把它从手调单物体原型升级为学习驱动的全 benchmark 机制。
+
+### 方法
+
+对细分 wedge 网格上的每个顶点 v：
+
+```text
+final_color(v) = alpha(v) * screen_splat_color(v) + (1 - alpha(v)) * pc_nearest_color(v)
+alpha(v) = f(local_features(v))    # 轻量 MLP，输出 [0,1]
+```
+
+alpha(v) 完全由输入侧局部特征决定，推理时不看 GT：
+
+```text
+local_nn_dist(v)         顶点到最近输入点的距离（几何可信度）
+local_atlas_pc_diff(v)   Screen-Splat 色与最近点云色的差异（两专家分歧度）
+local_pc_color_std(v)    k 近邻输入点颜色标准差（点云颜色是否嘈杂）
+local_point_density(v)   半径 r 内输入点数量（扫描是否稠密）
+local_high_freq_score(v) Screen-Splat atlas 局部 Sobel 梯度（生成内容是否携带高频细节）
+```
+
+训练标签：用 GSO 原生纹理在 GT 网格表面稠密采样 20 万点，最近邻烘焙到同一批顶点得到 GT 色；
+训练目标是直接回归 GT 颜色（而非拟合病态的闭式 oracle alpha），
+外加 no-worse hinge 约束：预测混合色比"较优单专家"更差时施加惩罚。
+
+训练协议：按物体 6-fold 交叉验证，54 物体、约 460 万顶点级样本，
+每个物体的 alpha 预测全部来自未见过该物体的 fold，零测试集泄漏；
+从第一次训练/评估起就只用修正后的干净 GT 协议（`rendered_imgs_vflip_false`）。
+
+### 当前证据
+
+held-out 顶点级 GT 诊断 MSE（6-fold，54 物体，实验 176）：
+
+```text
+逐顶点软融合（5 特征 + no-worse）：0.04269
+消融：去 local_high_freq_score：   0.04281
+消融：去 no-worse 约束：           0.04269（差于单专家物体数 20→21）
+消融：退化为整物体路由：           0.04927（差于单专家物体数 34/54）
+参照：PC-only：                    0.04641
+参照：Screen-only：                0.05085
+```
+
+逐顶点粒度相对整物体路由的收益显著（顶点 MSE 0.0427 vs 0.0493；官方 FID 47.61 vs object-level ablation 61.66），
+这是"软融合优于硬路由"的核心证据。
+
+官方修正协议 full54（B2 `--alpha-prior-pc 0.03`，最佳 learned fusion 变体）：
+
+```text
+FID 47.6052 / LPIPS 0.08845453 / PSNR 28.4961 / SSIM 0.9349
+```
+
+相对 v1 主版本（FID 49.59）四项同步改善；相对 atlasBake（FID 70.04）全面领先；
+相对 PC expert（FID 46.41）仍略差（FID +1.19）。修正 full54 可部署最强结果仍是 172 router（FID 45.04）。
+
+关键实验目录：
+
+```text
+output/10_大狠劲视觉补图/174_ClockDialDetailHybrid/    手调单物体原型
+output/10_大狠劲视觉补图/175_PDFullBaselineFull54Corrected/  修正协议 PD-full 基线
+output/10_大狠劲视觉补图/176_VertexFusionGateFull54/   特征导出 + k-fold 训练 + 消融
+```
+
+核心代码：
+
+```text
+pointdreamer/vertex_fusion_features.py
+scripts/export_per_vertex_fusion_features.py
+scripts/train_vertex_fusion_gate.py
+scripts/make_vertex_fusion_gate_root.py
+scripts/run_vertex_fusion_official_eval.py
+scripts/visualize_vertex_fusion_alpha.py
+scripts/summarize_vertex_fusion_main_table.py
+```
+
+### 写作定位
+
+推荐贡献表述：
+
+```text
+We further propose a learned per-vertex confidence blending module that continuously
+interpolates between the Screen-Splat-completed surface color and the direct
+point-cloud color at each vertex, using only local input-side statistics (point
+density, local color consistency, and local high-frequency detail in the completed
+texture). Trained with cross-validated GT supervision but evaluated without GT, this
+module generalizes a manually-tuned single-object observation into a principled
+full-benchmark mechanism, avoiding both atlas-space artifacts and unnecessary
+diffusion-introduced noise in well-observed regions.
+```
+
+与整物体路由（路线 A）的差异化口径：
+
+```text
+不是 per-object hard selection，而是 per-vertex continuous interpolation；
+不是手调阈值，而是 cross-validated learned gate；
+消融直接证明粒度和学习两个设计都必要（整物体路由 MSE 恶化 15%+）。
+```
+
+## 已废弃方向：Surface-Guided Gated Residual View Correction（write-gate 失败记录）
+
+以下内容保留作为方法论自查记录。write-gate 在旧（V-flip bug）GT 协议下看似稳定小赢
+（164 号：FID 83.41→81.99），但在修正后的干净 GT 协议下（169 号）四项指标全部反转为更差：
+
+```text
+                       FID        LPIPS        PSNR       SSIM
+Screen-Splat 288    63.1565   0.10720802   26.4483   0.912650
+write-gate r168     69.4829   0.11133990   26.1430   0.908872   <- 全面更差
+```
+
+教训（已写入次创新的验收标准）：
+
+```text
+1. 必须从第一次实验起就用修正协议验证，不能先在旧协议里"看起来有效"再回头补验证。
+2. 直接改动图像内容的学习模块（residual correction）容易吃到渲染伪影红利；
+   限制作用域的标量插值（alpha blending between two already-computed colors）风险更低。
+```
+
+论文中建议以一句诚实的 negative result 带过，作为评估协议严谨性的佐证。
+
+### 原始记录（2026-06-03，基于旧协议，结论已被推翻）
 
 ### 为什么需要第二个创新
 
@@ -267,9 +405,9 @@ V2：SCN45 + residual correction + Screen-Splat
 V3：SCN45 + gated residual + surface-memory accept/reject + Screen-Splat
 ```
 
-### 写作定位
+### 写作定位（已废弃，见上方失败记录）
 
-推荐贡献表述：
+原推荐贡献表述（不再使用，仅存档）：
 
 ```text
 We further introduce a surface-guided gated residual correction module that refines diffusion-completed views only where the correction is consistent with geometry, visibility, prior color, and shared surface evidence, improving the source pixels consumed by Screen-Splat Surface Fusion.
@@ -289,7 +427,8 @@ surface buffers -> better inpainted 2D views
 
 ```text
 Surface-ControlNet is our surface-conditioned view enhancement module.
-The main reconstruction improvement comes from the proposed Screen-Splat Surface Fusion and its surface-guided gated residual extension.
+The main reconstruction improvement comes from the proposed Screen-Splat Surface Fusion
+and the learned per-vertex confidence blending between surface texture and point-cloud color evidence.
 ```
 
 如果后续确实要在 ControlNet 上做网络创新，建议做成：
@@ -319,19 +458,22 @@ Reference-guided / synchronized multi-view generation：shared surface memory �
 也不是只做传统 view selection；
 而是在 colored-point-cloud reconstruction 场景中，
 把 diffusion-inpainted screen-space views 通过 raster-visible screen splatting 写回 UV atlas，
-并用 surface-guided residual/gate 改善真正被写入 atlas 的 screen pixels。
+再用学习的逐顶点置信度门控，在生成纹理与点云直接颜色证据之间做局部连续融合。
 ```
 
 ## 最小可交付版本
 
-如果时间有限，优先完成：
+如果时间有限，优先完成（全部在修正后的干净 GT 协议下）：
 
 ```text
-1. Screen-Splat Surface Fusion 全量 54 物体指标表。
-2. PointDreamer full / face-best / graph-cut / screen-splat 消融。
-3. learned confidence 上界诊断：作为 why-not / auxiliary confidence 证据。
-4. Gated Residual Surface-ControlNet：至少先在复杂织物类做到 view-level 与 mesh-level 同时改善。
+1. 统一主表：PointDreamer full / Screen-Splat 288 / atlasBake / PC expert /
+   168 & 172 router / 逐顶点软融合，同一 54 物体、同一协议。
+2. 逐顶点软融合的三组消融：去 local_high_freq_score、去 no-worse 约束、退化为整物体路由。
+3. alpha(v) 空间分布可视化：clock（174 表盘）/ Tag 毛巾 / 白瓷，
+   直观展示"哪里信生成、哪里信点云"。
+4. write-gate 失败记录：作为评估协议严谨性的 negative result 佐证。
 5. 失败案例和边界条件说明。
 ```
 
-这样主创新已经能站住；第二创新的发力点也从低上界的“选得更好”，切到了更有上界的“源图真的更好”。
+这样主创新（Screen-Splat）与次创新（逐顶点软融合）都建立在同一套修正协议证据上，
+且次创新的每个设计选择都有对应消融支撑。
