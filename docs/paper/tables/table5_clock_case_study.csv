@@ -1,0 +1,8 @@
+method,fid,lpips,psnr,ssim
+172 no-GT router (full54),45.035479,0.08310231,28.518662,0.937413
+174 clock dial blend α=0.50 (full54),44.866684,0.08303959,28.521986,0.937435
+176 B2 alpha-prior (full54),47.605181,0.08845453,28.496106,0.934897
+177 localHF detail v1 (full54),51.886528,0.09085488,28.189746,0.930873
+177 localHF detail b025 (full54),48.030497,0.08811211,28.414466,0.934497
+"pcExpert (clock only, per-object)",,0.041613,32.098464,0.970315
+"blend α=0.50 (clock only, per-object)",,0.038226,32.27803,0.971507

@@ -1,0 +1,2 @@
+figure,objects,views,columns
+fig_render_comparison_overview.png,Crosley_Alarm_Clock_Vintage_Metal;Tag_Dishtowel_18_x_26;Threshold_Porcelain_Teapot_White;Sootheze_Toasty_Orca;Threshold_Bead_Cereal_Bowl_White,1;5;10,GT;Baseline (PointDreamer);Screen-Splat 288;181 router;174 clock blend;Ours 189

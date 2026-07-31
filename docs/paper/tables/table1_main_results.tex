@@ -1,0 +1,27 @@
+\begin{table}[t]
+\centering
+\caption{Full54 main results under the corrected clean-GT protocol.}
+\label{tab:main}
+\begin{tabular}{lrrrr}
+\toprule
+Method & FID & LPIPS & PSNR & SSIM \\
+\midrule
+PointDreamer full & 76.151187 & 0.15129086 & 21.73458610 & 0.86602357 \\
+Independent DDNM + Screen-Splat & 83.457248 & 0.13596213 & 21.37027686 & 0.86236261 \\
+Screen-Splat 288 (nearest) & 63.156511 & 0.10720802 & 26.44832347 & 0.91264978 \\
+Sync-DDNM + Screen-Splat (180) & 65.225956 & 0.10792345 & 26.40039264 & 0.91150785 \\
+167 atlasBake & 70.038447 & 0.10951954 & 26.39877747 & 0.91282304 \\
+170 PC expert & 46.411593 & 0.08383968 & 28.42755380 & 0.93614650 \\
+172 no-GT router & 45.035479 & 0.08310231 & 28.51866169 & 0.93741342 \\
+181 Sync-screen router & 44.936456 & 0.08285978 & 28.47964141 & 0.93718394 \\
+174 clockDialBlend a050 & 44.866684 & 0.08303959 & 28.52198607 & 0.93743548 \\
+179 auto local refine v1 & 42.960015 & 0.08246574 & 28.58179009 & 0.93818557 \\
+182 Sync-router + local refine & 42.861638 & 0.08222321 & 28.54276981 & 0.93795608 \\
+185 Surface-Gather (UV) & 40.822497 & 0.09387782 & 27.42255443 & 0.92566796 \\
+190b Surface-Gather hires only (UV) & 40.897813 & 0.09388681 & 27.39783452 & 0.92538876 \\
+190 Surface-Gather + SD-refined views (UV, negative) & 41.591967 & 0.09462643 & 27.18531383 & 0.92427554 \\
+188 Gather-router + local refine (top-8) & 42.661738 & 0.08175178 & 28.58449280 & 0.93880809 \\
+\textbf{189 Gather-router + local refine (top-12)} & \textbf{42.273192} & \textbf{0.08171147} & \textbf{28.60750260} & \textbf{0.93895675} \\
+\bottomrule
+\end{tabular}
+\end{table}

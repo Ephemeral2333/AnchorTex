@@ -1,18 +1,18 @@
 # 当前创新点定位
 
-更新时间：2026-07-02（重大修订：write-gate 降级为失败记录，次创新替换为逐顶点置信度软融合）
+更新时间：2026-07-29（189 = Surface-Gather 路由 + keep-hires 局部精修 top-12 成为内部 SOTA，FID 42.27；185 UV 协议 FID 40.82）
 
 ## 一句话版本
 
 当前项目最值得收束成方法的创新点是：
 
 ```text
-创新 1（主）：Screen-Splat Surface Fusion
-  用 raster-visible screen-pixel-to-UV splatting 替代 PointDreamer 原有 atlas-space unprojection。
+创新 1（主）：Surface-Gather Surface Fusion（演进自 Screen-Splat）
+  将 push/scatter 屏幕像素写入改为 texel-wise pull/gather 连续采样，消除孔洞与错位重影。
 
-创新 2（次）：Learned Per-Vertex Confidence Blending
-  在 Screen-Splat 补全的表面纹理与输入点云直接颜色证据之间，
-  用只依赖输入侧局部统计的学习模型做逐顶点连续插值。
+创新 2（次）：Sync-DDNM + Auto Local Detail Refine（180–189）
+  同步多视角 DDNM（180）+ no-GT 路由；屏幕回退改为 Gather（185/188r），叠 keep-hires 局部 SD（189，FID 42.27）。
+  176/179/182 保留为机制分析与前代栈，188 保留为精修预算消融。
 ```
 
 历史注记：2026-06-03 版本曾把 `Surface-Guided Gated Residual View Correction`（write-gate）定为创新 2。
@@ -22,7 +22,7 @@ write-gate 四项官方指标全部差于 Screen-Splat baseline，该方向已�
 
 Surface-ControlNet 保留为视图增强模块，为 fusion 提供更好的源图；confidence head 保留为诊断/辅助分支。
 
-## 创新 1：Screen-Splat Surface Fusion
+## 创新 1：Screen-Splat → Surface-Gather Surface Fusion
 
 ### 解决的问题
 
@@ -159,26 +159,100 @@ FID 47.6052 / LPIPS 0.08845453 / PSNR 28.4961 / SSIM 0.9349
 ```
 
 相对 v1 主版本（FID 49.59）四项同步改善；相对 atlasBake（FID 70.04）全面领先；
-相对 PC expert（FID 46.41）仍略差（FID +1.19）。修正 full54 可部署最强结果仍是 172 router（FID 45.04）。
+相对 PC expert（FID 46.41）仍略差（FID +1.19）。
+
+### full54 数字定位（2026-07-20）
+
+```text
+189 Gather-router+refine12     FID 42.27  内部 SOTA（顶点色协议；185 屏幕回退 + keep-hires SD + top-12）
+188 Gather-router+refine8      FID 42.66  同栈但精修预算截到 top-8（钟表落选）的消融
+185 Surface-Gather (UV)        FID 40.82  UV 协议表头：pull/gather 相对 180 Screen-Splat(65.23) 大胜
+190b Gather 高分辨率对照 (UV)  FID 40.90  676 视角 + atlas 2048，指标中性（说明分辨率不是瓶颈）
+190 Gather + SD 精修视角 (UV)  FID 41.59  负结果：表盘字形被破坏（"3"断裂），四项同时退化
+182 Sync-router+local refine   FID 42.86  前代 SOTA（181 Sync 屏幕回退 + 179 局部 SD）
+179 auto local refine v1       FID 42.96  172 + 自动局部 SD
+188 Gather-router              FID 45.15  172 规则 + Gather 屏幕回退（略逊 181 的 44.94）
+181 Sync-screen router         FID 44.94  172 规则 + Sync 屏幕回退
+180 Sync-DDNM + Screen-Splat   FID 65.23  相对独立 DDNM+SS(83.5) 大胜；已被 Gather 超越
+174 clockDialBlend a050        FID 44.87  手调 clock 诊断
+172 no-GT router               FID 45.04  干净无 GT 整物体路由
+176 B2 α-prior                 FID 47.61  最佳学习软融合
+177 localHF b025               FID 48.03  Screen288 全局 HF 注入（负结果）
+178 O2 TopK-GT oracle          FID 49.20  Screen288 GT 稀疏上界仍差于 172（负结果）
+178 O1 Sparse-GT oracle        FID 53.01  Screen288 GT 岛注入（负结果）
+```
+
+177/178 说明：只把 Screen288 往 PC 上稀疏/全局混，官方 FID 打不过 172；  
+174/179 说明：需要 **局部 SD 精修** 升级细节源。179 把 174 自动化后四项全面领先。
 
 关键实验目录：
 
 ```text
-output/10_大狠劲视觉补图/174_ClockDialDetailHybrid/    手调单物体原型
+output/10_大狠劲视觉补图/174_ClockDialDetailHybrid/    手调表盘混合（诊断）
 output/10_大狠劲视觉补图/175_PDFullBaselineFull54Corrected/  修正协议 PD-full 基线
 output/10_大狠劲视觉补图/176_VertexFusionGateFull54/   特征导出 + k-fold 训练 + 消融
+output/10_大狠劲视觉补图/177_NoGTLocalHFDetailFull54/  Screen HF 注入（负结果）
+output/10_大狠劲视觉补图/178_SparseDetailIslandFull54/ Screen288 oracle 天花板（负结果）
+output/10_大狠劲视觉补图/179_AutoLocalRefineFull54/    自动局部精修（前代 SOTA）
+output/10_大狠劲视觉补图/180_SyncDDNMFull54/            Sync-DDNM 屏幕路径 + 公平对照
+output/10_大狠劲视觉补图/181_SyncDDNMRouterFull54/      Sync 屏幕回退路由
+output/10_大狠劲视觉补图/182_SyncRouterLocalRefineFull54/ 前代 SOTA
+output/10_大狠劲视觉补图/185_SurfaceGatherFull54/         Surface-Gather full54（UV FID 40.82）
+output/10_大狠劲视觉补图/188_GatherRouterFull54/          Gather 屏幕回退路由
+output/10_大狠劲视觉补图/188_GatherRouterLocalRefineFull54/ 精修预算消融（top-8，FID 42.66）
+output/10_大狠劲视觉补图/189_GatherRouterRefine12Full54/  当前 SOTA（top-12，FID 42.27）
+output/10_大狠劲视觉补图/190_GatherRefinedViewsFull54/    负结果：SD 精修进 UV atlas 破坏字形
+output/10_大狠劲视觉补图/191_InputDensityStudy/           输入密度标定（分析实验，证明瓶颈在输入）
+docs/paper/                                            论文表/图/贡献点
 ```
+
+### 表盘清晰度的边界在哪：191 输入密度标定（分析实验，不参与基准）
+
+187（Swin2SR）与 190（SD 精修进 UV）都是"越锐越坏字形"，186/190b 提分辨率又指标中性。
+191 换个问法：30k 输入里到底有没有表盘数字。把输入点云直接投到管线自己的相机里，
+30k 只有 0.24 点/覆盖像素，表盘上看不到任何数字结构——所以 30k 输入下的"清晰数字"
+只能是扩散先验编的，这一次性解释了上面三个结果。
+
+固定几何、**完全不用生成模型**（空洞插值补），只改输入密度跑同一套 Surface-Gather：
+
+```text
+185 基准（30k + Sync-DDNM，UV 表头）   LPIPS 0.0543
+191 @ 30k  无扩散                      LPIPS 0.0514
+191 @ 120k 无扩散                      LPIPS 0.0410
+191 @ 500k 无扩散                      LPIPS 0.0340   表盘数字与 CROSLEY 字样接近 GT
+```
+
+结论：融合没有触顶，输入触顶了。这既是"为什么不用超分/生成式锐化"的正面论据，
+也说明 Surface-Gather 能忠实兑现输入里存在的高频。基准数字仍以 189 + 185 为准。
 
 核心代码：
 
 ```text
+pointdreamer/surface_gather.py
+pointdreamer/screen_splat_surface.py
 pointdreamer/vertex_fusion_features.py
+pointdreamer/pc_aligned_fusion_data.py
 scripts/export_per_vertex_fusion_features.py
 scripts/train_vertex_fusion_gate.py
 scripts/make_vertex_fusion_gate_root.py
+scripts/make_local_hf_detail_root.py
+scripts/oracle_sparse_detail_ceiling.py
+scripts/make_sparse_detail_island_root.py
+scripts/run_auto_local_refine.py
+scripts/make_179_hybrid_root.py
+scripts/make_no_gt_pc_screen_router_root.py
+scripts/upsample_views_swin2sr.py
+models/DDNM/sync_ddnm_inpainting.py
+configs/surface_gather_full54.yaml
+configs/surface_gather_sync_ddnm_full54.yaml
+configs/sync_ddnm_full54.yaml
+scripts/prepare_sync_ddnm_runs.py
+scripts/run_sparse_island_official_eval.py
 scripts/run_vertex_fusion_official_eval.py
 scripts/visualize_vertex_fusion_alpha.py
 scripts/summarize_vertex_fusion_main_table.py
+scripts/summarize_failure_success_analysis.py
+scripts/prepare_paper_materials.py
 ```
 
 ### 写作定位
@@ -186,22 +260,19 @@ scripts/summarize_vertex_fusion_main_table.py
 推荐贡献表述：
 
 ```text
-We further propose a learned per-vertex confidence blending module that continuously
-interpolates between the Screen-Splat-completed surface color and the direct
-point-cloud color at each vertex, using only local input-side statistics (point
-density, local color consistency, and local high-frequency detail in the completed
-texture). Trained with cross-validated GT supervision but evaluated without GT, this
-module generalizes a manually-tuned single-object observation into a principled
-full-benchmark mechanism, avoiding both atlas-space artifacts and unnecessary
-diffusion-introduced noise in well-observed regions.
+On top of a PC-default no-GT router, we introduce automatic local detail refinement:
+select a compact high-frequency view, SD-inpaint a peak-centered crop, recon texture,
+and blend onto PC geometry (α=0.5) without object-name hardcoding. This upgrades the
+detail source beyond Screen-Splat colors—which GT-oracle sparse injection (178) shows
+cannot beat the PC router on FID—and surpasses both the clean router (172) and the
+hand-tuned dial hybrid (174) on all four full54 metrics.
 ```
 
-与整物体路由（路线 A）的差异化口径：
+176 仍作为机制分析：
 
 ```text
-不是 per-object hard selection，而是 per-vertex continuous interpolation；
-不是手调阈值，而是 cross-validated learned gate；
-消融直接证明粒度和学习两个设计都必要（整物体路由 MSE 恶化 15%+）。
+Learned per-vertex α blending proves granularity matters (object-level collapse),
+but dense soft fusion of Screen288 does not become the deployable SOTA.
 ```
 
 ## 已废弃方向：Surface-Guided Gated Residual View Correction（write-gate 失败记录）
@@ -461,19 +532,25 @@ Reference-guided / synchronized multi-view generation：shared surface memory �
 再用学习的逐顶点置信度门控，在生成纹理与点云直接颜色证据之间做局部连续融合。
 ```
 
-## 最小可交付版本
-
-如果时间有限，优先完成（全部在修正后的干净 GT 协议下）：
+## 最小可交付版本（2026-07-14 状态：已完成）
 
 ```text
-1. 统一主表：PointDreamer full / Screen-Splat 288 / atlasBake / PC expert /
-   168 & 172 router / 逐顶点软融合，同一 54 物体、同一协议。
-2. 逐顶点软融合的三组消融：去 local_high_freq_score、去 no-worse 约束、退化为整物体路由。
-3. alpha(v) 空间分布可视化：clock（174 表盘）/ Tag 毛巾 / 白瓷，
-   直观展示"哪里信生成、哪里信点云"。
-4. write-gate 失败记录：作为评估协议严谨性的 negative result 佐证。
-5. 失败案例和边界条件说明。
+1. DONE 统一主表：含 174 / 176 / 177（docs/paper/tables/table1_main_results.md）
+2. DONE 176 消融三组 + B2
+3. DONE α 热图 + gap abs-diff 图（优先用 fig_gap_* 讲视觉差距）
+4. DONE write-gate 负结果（Table 4）
+5. DONE 失败/成功分析（Table 7）
+6. DONE 177 自动 HF 细节尝试（负结果，已写入 experiment_summary）
 ```
 
-这样主创新（Screen-Splat）与次创新（逐顶点软融合）都建立在同一套修正协议证据上，
-且次创新的每个设计选择都有对应消融支撑。
+写作口径：主创新 Screen-Splat；次创新写 176 消融证据 + 174 诊断上界；177/write-gate 作负结果。
+
+## 论文材料包
+
+```bash
+python scripts/prepare_paper_materials.py --skip-figures
+python scripts/summarize_failure_success_analysis.py
+python scripts/make_paper_gap_figures.py
+```
+
+输出目录：`docs/paper/`（Table 1–7、figures、中英文 contributions）。

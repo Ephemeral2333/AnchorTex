@@ -36,3 +36,5 @@ eval_gso/
 archive/
 .codex/
 .claude/
+# Large regenerable viewing dumps (OBJ/MTL already ignored; PNGs are huge)
+docs/paper/overview_comparison_meshes/
