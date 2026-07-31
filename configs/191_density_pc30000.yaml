@@ -1,0 +1,75 @@
+# 191 input-density scaling study (ANALYSIS ONLY — not a benchmark configuration).
+#
+# The benchmark input budget is 30k points, at which the clock dial is not resolvable
+# from the input at all (see docs/diagnostics/input_point_budget.png). This config feeds
+# denser point clouds through the same Surface-Gather fusion with NO generative model:
+# holes are filled by interpolation, so every high-frequency detail in the output comes
+# from real input color.
+exp_name: '191_density_pc30000'
+exist_root_path: None
+
+dataset_name: google_scanned_objects
+cls_id: 'google_scanned_objects'
+input_pc_generate_method: 'kaolin'
+demo: False
+
+geo_root: None
+geo_from: 'POCO'
+load_exist_dense_img_path: None
+
+use_GT_geo_watertight: False
+use_GT_multi_view_img: False
+noise_stddev: None
+coords_scale: 1.0
+
+input_type: 'object'
+input_already_noisy: False
+
+save_dir: 'out_inference'
+output_path: 'output/10_大狠劲视觉补图/191_InputDensityStudy/multi/recon_pc30000'
+render_after_inference: True
+save_input_pc: True
+export_viewer_compatible: True
+
+project2mesh: False
+# No diffusion: dense input leaves few holes, so interpolation fill is enough.
+texture_gen_method: 'nearest'
+
+camera_distribution: fibonacci_sphere
+# Views rendered at 512 so the denser input is not re-quantized to 256.
+cam_res: 512
+view_num: 8
+
+res: 512
+point_size: 1
+edge_point_size: 1
+
+point_validation_by_o3d: True
+hidden_point_removal_radius: 100
+refine_point_validation_by_remove_abnormal_depth: False
+refine_res: 512
+
+crop_img: False
+crop_padding: 0.05
+mask_ratio_thresh: 1.0
+
+edge_dilate_kernels: [5]
+optimize_from: 'None'
+xatlas_texture_res: 2048
+texture_export_resolution: null
+texture_export_resample: bicubic
+complete_unseen_by: neighbor
+
+surface_fusion_mode: 'surface_gather'
+surface_sample_mode: 'bilinear'
+
+surface_gather:
+  view_weight_power: 2.0
+  min_view_weight: 0.02
+  sharpen_power: 2.0
+  conflict_tau: 0.04
+  depth_offset: 0.0005
+  use_nbf: true
+
+smooth_mesh: False
+sample_num: 100000
