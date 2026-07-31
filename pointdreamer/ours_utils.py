@@ -1039,6 +1039,8 @@ def get_inpainted_images(
         depth_maps=None,
         c_prior=None,
         controlnet_cfg=None,
+        sync_ctx=None,
+        sync_cfg=None,
 ):
     device = sparse_imgs.device
     inpainted_imgs = torch.zeros_like(sparse_imgs).to(device)
@@ -1089,6 +1091,27 @@ def get_inpainted_images(
                 inpainted_img_rgba =  torch.cat([inpainted_img,save_mask])
                 save_CHW_RGBA_img(inpainted_img_rgba.cpu().numpy(), inpainted_img_path)
         print('inpainting time', total_time, 's for', view_num, 'images')
+    elif method == 'DDNM_sync_inpaint':
+        if sync_ctx is None:
+            raise RuntimeError('DDNM_sync_inpaint requires a precomputed sync_ctx (build_sync_context).')
+        cfg = sync_cfg or {}
+        start = time.time()
+        inpainted_imgs = inpainter.inpaint_synced(
+            sparse_imgs.float(),
+            hard_mask2s[:, :1].float(),
+            sync_ctx,
+            adapter_cond=surface_adapter_conditions,
+            micro_batch=int(cfg.get('micro_batch', 8)),
+            debug_dir=os.path.join(save_path, 'sync_debug') if save_path is not None and int(cfg.get('debug_every', 0)) > 0 else None,
+            debug_every=int(cfg.get('debug_every', 0)),
+        )
+        print('sync inpainting time', time.time() - start, 's for', view_num, 'images')
+        if save_path is not None:
+            for i in range(view_num):
+                inpainted_img_path = os.path.join(save_path, f'{i}_inpainted.png')
+                save_mask = (hard_mask0s[i][0]).unsqueeze(0)  # [cam_num,256,256] -> [1,256,256]
+                inpainted_img_rgba = torch.cat([inpainted_imgs[i], save_mask])
+                save_CHW_RGBA_img(inpainted_img_rgba.cpu().numpy(), inpainted_img_path)
     elif method == 'controlnet_depth':
         from diffusers import ControlNetModel, StableDiffusionControlNetInpaintPipeline
         cfg = controlnet_cfg or {}

@@ -86,6 +86,38 @@ class Inpainter():
 
         return inpainted_imgs
 
+    def inpaint_synced(
+            self,
+            sparse_imgs,
+            known_masks,
+            sync_ctx,
+            adapter_cond=None,
+            micro_batch=8,
+            debug_dir=None,
+            debug_every=0,
+    ):
+        '''Synchronized multi-view DDNM inpainting (all views denoised jointly).
+
+        :param sparse_imgs: torch tensor [N,3,H,W] (RGB), float, 0-1
+        :param known_masks: torch tensor [N,1,H,W] or [N,3,H,W], 1 = known pixel
+        :param sync_ctx: dict from build_sync_context
+        :return: inpainted imgs [N,3,H,W] on device, 0-1
+        '''
+        from models.DDNM.sync_ddnm_inpainting import synchronized_ddnm_inpainting
+        return synchronized_ddnm_inpainting(
+            self.runner,
+            self.model,
+            sparse_imgs,
+            known_masks,
+            sync_ctx,
+            adapter=self.surface_adapter,
+            adapter_conditions=adapter_cond,
+            adapter_strength=self.surface_adapter_strength,
+            micro_batch=micro_batch,
+            debug_dir=debug_dir,
+            debug_every=debug_every,
+        )
+
 import torch.multiprocessing as mp
 
 def process_image(args):
