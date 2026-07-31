@@ -56,6 +56,17 @@ def main() -> int:
     parser.add_argument("--alpha-root", required=True)
     parser.add_argument("--objects", nargs="+", required=True)
     parser.add_argument("--gt-render-root", default="datasets/google_scanned_objects/rendered_imgs_vflip_false/google_scanned_objects")
+    parser.add_argument(
+        "--atlas-render-root",
+        default="output/10_大狠劲视觉补图/167_VertexColorFusionFull54/full54_atlasBake_wedge_sub2_a000/rendered_imgs/google_scanned_objects",
+        help="Matched-geometry PointDreamer-style atlas bake (167). Prefer over end-to-end POCO PD-full for qualitative grids.",
+    )
+    parser.add_argument(
+        "--pd-render-root",
+        default="output/10_大狠劲视觉补图/175_PDFullBaselineFull54Corrected/full54_pointdreamer_full_eval_root/rendered_imgs/google_scanned_objects",
+        help="End-to-end POCO PointDreamer-full (175). Only used with --use-pd-full.",
+    )
+    parser.add_argument("--use-pd-full", action="store_true", help="Replace atlasBake column with end-to-end POCO PointDreamer-full.")
     parser.add_argument("--screen-render-root", default="output/10_大狠劲视觉补图/161_ScreenSplatFull54MipmapOfficial/official_eval_full54_screen_splat_288_bicubic/rendered_imgs/google_scanned_objects")
     parser.add_argument("--pc-render-root", default="output/10_大狠劲视觉补图/166_PCNearestVertexColorFull54/full54_anchorGeom_pcNearestVertex_sub2/rendered_imgs/google_scanned_objects")
     parser.add_argument("--fused-render-root", default="output/10_大狠劲视觉补图/176_VertexFusionGateFull54/full54_vertex_fusion_gate_main/rendered_imgs/google_scanned_objects")
@@ -88,16 +99,21 @@ def main() -> int:
         render_per_vertex_color_mesh(str(heat_obj), cameras, device, str(heat_render_dir), glctx)
 
         n_views = len(args.views)
-        fig, axes = plt.subplots(n_views, 5, figsize=(5 * 4.2, n_views * 4.2))
-        if n_views == 1:
-            axes = axes[None, :]
+        if args.use_pd_full:
+            baseline_title, baseline_root = "PointDreamer full (POCO)", Path(args.pd_render_root) / name
+        else:
+            baseline_title, baseline_root = "Baseline (PointDreamer)", Path(args.atlas_render_root) / name
         col_defs = [
             ("GT (corrected)", Path(args.gt_render_root) / name),
+            (baseline_title, baseline_root),
             ("Screen-Splat 288", Path(args.screen_render_root) / name),
             ("PC expert", Path(args.pc_render_root) / name),
             ("Learned fusion", Path(args.fused_render_root) / name),
             ("alpha(v) heatmap", heat_render_dir),
         ]
+        fig, axes = plt.subplots(n_views, len(col_defs), figsize=(len(col_defs) * 3.8, n_views * 4.0))
+        if n_views == 1:
+            axes = axes[None, :]
         for row, view_idx in enumerate(args.views):
             for col, (title, img_dir) in enumerate(col_defs):
                 ax = axes[row, col]
@@ -106,7 +122,7 @@ def main() -> int:
                 except FileNotFoundError:
                     ax.text(0.5, 0.5, "missing", ha="center", va="center")
                 if row == 0:
-                    ax.set_title(title, fontsize=13)
+                    ax.set_title(title, fontsize=12)
                 if col == 0:
                     ax.set_ylabel(f"view {view_idx:03d}", fontsize=11)
                 ax.set_xticks([])
