@@ -1,4 +1,5 @@
 import sys
+import math
 
 from scipy.interpolate import griddata
 from torch.nn.functional import grid_sample, interpolate
@@ -939,6 +940,52 @@ def compute_c_prior_dilated(sparse_imgs, known_mask_v1hw, foreground_mask_v1hw):
     return torch.from_numpy(c_prior_np).to(device)
 
 
+def build_input_density_maps(
+        point_pixels,
+        point_validation,
+        hard_masks,
+        res,
+        ball_radius_px: float = 3.0,
+):
+    """Per-view map of local input-point density in image space (T3).
+
+    Splats each projected known point as a soft disk and averages; replaces the
+    redundant ``surface_confidence = visibility`` channel. O(P · r²) per view.
+    """
+    device = hard_masks.device
+    view_num = hard_masks.shape[0]
+    density = torch.zeros((view_num, 1, res, res), device=device)
+    radius = max(int(math.ceil(ball_radius_px)), 1)
+    yy_off, xx_off = torch.meshgrid(
+        torch.arange(-radius, radius + 1, device=device),
+        torch.arange(-radius, radius + 1, device=device),
+        indexing="ij",
+    )
+    disk = (yy_off.float() ** 2 + xx_off.float() ** 2) <= float(ball_radius_px) ** 2
+    disk_y = yy_off[disk]
+    disk_x = xx_off[disk]
+    disk_w = torch.exp(-(yy_off[disk].float() ** 2 + xx_off[disk].float() ** 2) / (2.0 * max(ball_radius_px, 1.0) ** 2))
+    for v in range(view_num):
+        valid = point_validation[v]
+        if valid.sum() == 0:
+            continue
+        pts = point_pixels[v][valid].long()  # [P,2] (row, col)
+        canvas = torch.zeros((res, res), device=device)
+        for dy, dx, w in zip(disk_y.tolist(), disk_x.tolist(), disk_w.tolist()):
+            rows = (pts[:, 0] + dy).clamp(0, res - 1)
+            cols = (pts[:, 1] + dx).clamp(0, res - 1)
+            canvas.index_put_((rows, cols), torch.full((rows.shape[0],), float(w), device=device), accumulate=True)
+        # Soft-normalize so saturated neighborhoods sit near 1.
+        if float(canvas.max()) > 0:
+            scale = canvas.quantile(0.95).clamp_min(1e-4)
+            dens = (canvas / scale).clamp(0, 1)
+        else:
+            dens = canvas
+        dens = dens * hard_masks[v].float()
+        density[v, 0] = dens
+    return density
+
+
 def build_surface_adapter_conditions(
         sparse_imgs,
         hard_mask2s,
@@ -947,8 +994,17 @@ def build_surface_adapter_conditions(
         mesh_depths,
         f_normals,
         res,
+        point_pixels=None,
+        point_validation=None,
+        use_input_density: bool = True,
+        density_ball_radius_px: float = 3.0,
 ):
-    """Build the 13-channel condition tensor used by SurfaceTextureAdapter."""
+    """Build the 13-channel condition tensor used by SurfaceTextureAdapter.
+
+    Channel layout:
+      0-2 sparse RGB, 3 known_mask, 4-6 c_prior, 7 depth, 8-10 normal,
+      11 visibility, 12 surface_confidence OR input_density (T3).
+    """
     view_num = sparse_imgs.shape[0]
     if hard_masks.shape[-1] != res:
         hard_masks = F.interpolate(
@@ -990,7 +1046,20 @@ def build_surface_adapter_conditions(
         known_mask,
         visibility[:, None],  # visibility serves as foreground mask here
     )
-    surface_confidence = visibility[:, None]
+    if (
+        use_input_density
+        and point_pixels is not None
+        and point_validation is not None
+    ):
+        density = build_input_density_maps(
+            point_pixels, point_validation, hard_masks, res,
+            ball_radius_px=density_ball_radius_px,
+        )
+        # Flip to match the other condition channels' image orientation.
+        surface_confidence = torch.flip(density, dims=[2])
+    else:
+        # Legacy: redundant copy of visibility (kept for old checkpoints).
+        surface_confidence = visibility[:, None]
     return torch.cat(
         [
             sparse_imgs.float(),
@@ -1843,7 +1912,13 @@ def optimize_color(atlas_img,inpainted_imgs,vertices,faces,uvs,mesh_tex_idx,
                    cams,eye_positions, look_ats, up_dirs,
                    uv_centers,uv_scales,padding,inpaint_scale_factors,glctx,
                    shrinked_per_view_per_pixel_visibility=None,
-                   lr = 5e-2,iterations=100,print_every=10):
+                   lr = 5e-2,iterations=100,print_every=10,
+                   # T4: point-anchored test-time refine
+                   sparse_imgs=None,
+                   known_masks=None,
+                   tv_weight: float = 0.0,
+                   known_weight: float = 1.0,
+                   unknown_weight: float = 1.0):
     '''
 
     :param atlas_img: [3,atlas_res,atlas_res]
@@ -1855,6 +1930,10 @@ def optimize_color(atlas_img,inpainted_imgs,vertices,faces,uvs,mesh_tex_idx,
     :param uv_centers: [view_num,3]:
     :param uv_scales: [view_num]:
     :param scale_factors: [view_num]:
+    :param sparse_imgs: optional [V,3,H,W] input-point-painted views; when set with
+        known_masks, known pixels are supervised by sparse_imgs instead of inpainted.
+    :param known_masks: optional [V,1,H,W] or [V,3,H,W] known-pixel masks.
+    :param tv_weight: UV-space total-variation regularizer on the atlas.
     :return:
     '''
 
@@ -2016,23 +2095,47 @@ def optimize_color(atlas_img,inpainted_imgs,vertices,faces,uvs,mesh_tex_idx,
 
         images *= foreground_masks.float()
 
-        inpainted_imgs = transforms.Resize((res,res))(inpainted_imgs)
-        inpainted_imgs *= foreground_masks.float()
+        target = transforms.Resize((res, res))(inpainted_imgs)
+        # T4: in known/sparse regions supervise with true input-point colors.
+        if sparse_imgs is not None and known_masks is not None:
+            sparse_r = transforms.Resize((res, res))(sparse_imgs.float())
+            km = known_masks.float()
+            if km.dim() == 3:
+                km = km.unsqueeze(1)
+            if km.shape[1] == 1:
+                km = km.repeat(1, 3, 1, 1)
+            km = transforms.Resize((res, res), interpolation=transforms.InterpolationMode.NEAREST)(km)
+            km = (km > 0.5).float()
+            target = torch.where(km > 0.5, sparse_r, target)
+            known_w = float(known_weight)
+            unknown_w = float(unknown_weight)
+            pixel_w = km * known_w + (1.0 - km) * unknown_w
+        else:
+            pixel_w = torch.ones_like(target)
+
+        target = target * foreground_masks.float()
         if shrinked_per_view_per_pixel_visibility is not None:
             shrinked_visibility_mask = shrinked_visibility_mask.unsqueeze(1) # #  [cam_i, res, res] to [cam_i,1, res, res]
-            images *= shrinked_visibility_mask.float()
-            inpainted_imgs *= shrinked_visibility_mask.float()
+            images = images * shrinked_visibility_mask.float()
+            target = target * shrinked_visibility_mask.float()
+            pixel_w = pixel_w * shrinked_visibility_mask.float()
         vis=False
         if vis:
             for i in range(num_views):
                 pred_img = images[i].detach().cpu().numpy()
-                gt_img = inpainted_imgs[i].detach().cpu().numpy()
+                gt_img = target[i].detach().cpu().numpy()
                 cat = cat_images(pred_img,gt_img)
                 display_CHW_RGB_img_np_matplotlib(cat)
-        # per_pixel_MSE = MSE_loss_fn(image,inpainted_imgs)
-        per_pixel_MSE = torch.mean(torch.abs(images - inpainted_imgs))
+        per_pixel_abs = torch.abs(images - target) * pixel_w
+        denom = pixel_w.sum().clamp_min(1.0)
+        per_pixel_MSE = per_pixel_abs.sum() / denom
 
         loss = per_pixel_MSE
+        if tv_weight and tv_weight > 0:
+            # Atlas TV in UV space (atlas_img is [1,3,H,W]).
+            dx = (atlas_img[:, :, :, 1:] - atlas_img[:, :, :, :-1]).abs().mean()
+            dy = (atlas_img[:, :, 1:, :] - atlas_img[:, :, :-1, :]).abs().mean()
+            loss = loss + float(tv_weight) * (dx + dy)
 
         loss.backward()
         optimizer.step()
