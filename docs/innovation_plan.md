@@ -1,18 +1,35 @@
 # 当前创新点定位
 
-更新时间：2026-07-29（189 = Surface-Gather 路由 + keep-hires 局部精修 top-12 成为内部 SOTA，FID 42.27；185 UV 协议 FID 40.82）
+> 2026-09-06 数据审计更新：历史 185/193/195 full54 结果包含 TABLEWARE_SET、TWISTED_PUZZLE 两例对象缓存错配。入口已修复，旧产物和本页数字尚未重建重评；引用时必须披露这一限制。见[身份错配审计](experiments/surface_detail_legacy_geometry_mismatch.md)。
+
+更新时间：2026-08-06（194/195/196 full54 官方指标回填；PA-Gather 主推变体改为 conflict_anchor）
 
 ## 一句话版本
 
 当前项目最值得收束成方法的创新点是：
 
 ```text
-创新 1（主）：Surface-Gather Surface Fusion（演进自 Screen-Splat）
-  将 push/scatter 屏幕像素写入改为 texel-wise pull/gather 连续采样，消除孔洞与错位重影。
+创新 1（主）：Point-Anchored Surface Texturing
+  输入点云颜色在补全 / UV 融合 / 测试时优化三处重新锚定；
+  Surface-Gather 升级为 PA-Gather——点云颜色作为跨视角冲突的仲裁参考
+  （conflict_anchor，UV FID 40.19，首次超过 185 的 40.82）。
 
-创新 2（次）：Sync-DDNM + Auto Local Detail Refine（180–189）
-  同步多视角 DDNM（180）+ no-GT 路由；屏幕回退改为 Gather（185/188r），叠 keep-hires 局部 SD（189，FID 42.27）。
-  176/179/182 保留为机制分析与前代栈，188 保留为精修预算消融。
+创新 2（次）：Sync-DDNM + Surface-Gather（180–185）
+  同步多视角补全 + pull/gather 融合；路由与局部 SD 精修（172–189）降为对照，
+  用于证明 PA-Gather 吸收了外挂路由的功能。
+```
+
+实现地图见 [`docs/point_anchored_stack.md`](point_anchored_stack.md)；外部基线调研见
+[`docs/paper/external_baselines_survey.md`](paper/external_baselines_survey.md)。
+
+历史收束（仍成立，但不再是主叙事）：
+
+```text
+前代创新：Surface-Gather Surface Fusion（演进自 Screen-Splat）
+  将 push/scatter 屏幕像素写入改为 texel-wise pull/gather 连续采样。
+
+前代次创新：Sync-DDNM + Auto Local Detail Refine（180–189）
+  189 顶点色 FID 42.27；相对 182 的 +0.59 不显著，暴露结构性瓶颈。
 ```
 
 历史注记：2026-06-03 版本曾把 `Surface-Guided Gated Residual View Correction`（write-gate）定为创新 2。
@@ -161,26 +178,79 @@ FID 47.6052 / LPIPS 0.08845453 / PSNR 28.4961 / SSIM 0.9349
 相对 v1 主版本（FID 49.59）四项同步改善；相对 atlasBake（FID 70.04）全面领先；
 相对 PC expert（FID 46.41）仍略差（FID +1.19）。
 
-### full54 数字定位（2026-07-20）
+### full54 数字定位（2026-07-20；2026-08-06 补入 194/195/196）
 
 ```text
-189 Gather-router+refine12     FID 42.27  内部 SOTA（顶点色协议；185 屏幕回退 + keep-hires SD + top-12）
-188 Gather-router+refine8      FID 42.66  同栈但精修预算截到 top-8（钟表落选）的消融
-185 Surface-Gather (UV)        FID 40.82  UV 协议表头：pull/gather 相对 180 Screen-Splat(65.23) 大胜
+195 PA-Gather conflict_anchor (UV) FID 40.19  UV 协议新表头：点云做冲突仲裁，四项均不劣于 185
+185 Surface-Gather (UV)        FID 40.82  前 UV 协议表头：pull/gather 相对 180 Screen-Splat(65.23) 大胜
 190b Gather 高分辨率对照 (UV)  FID 40.90  676 视角 + atlas 2048，指标中性（说明分辨率不是瓶颈）
+195 PA-Gather density (UV)     FID 41.50  密度驱动 α 直接混合，略差于 185
 190 Gather + SD 精修视角 (UV)  FID 41.59  负结果：表盘字形被破坏（"3"断裂），四项同时退化
+195 PA-Gather fixed α=.35 (UV) FID 42.03  固定 α 直接混合，差于密度驱动（自适应有效但路线不对）
+189 Gather-router+refine12     FID 42.27  前代内部 SOTA（顶点色协议；185 屏幕回退 + keep-hires SD + top-12）
+188 Gather-router+refine8      FID 42.66  同栈但精修预算截到 top-8（钟表落选）的消融
 182 Sync-router+local refine   FID 42.86  前代 SOTA（181 Sync 屏幕回退 + 179 局部 SD）
 179 auto local refine v1       FID 42.96  172 + 自动局部 SD
-188 Gather-router              FID 45.15  172 规则 + Gather 屏幕回退（略逊 181 的 44.94）
-181 Sync-screen router         FID 44.94  172 规则 + Sync 屏幕回退
-180 Sync-DDNM + Screen-Splat   FID 65.23  相对独立 DDNM+SS(83.5) 大胜；已被 Gather 超越
+195 PA-Gather footprint (UV)   FID 43.63  负结果：T1 混合叠加 T2 footprint
+194a 信号接线 (UV)             FID 44.13  负结果对照：四项全差于 185，剩余空间不在权重工程
+181 Sync-screen router         FID 44.94  172 规则 + Gather 屏幕回退（188 的 45.15 略逊）
+188 Gather-router              FID 45.15  172 规则 + Gather 屏幕回退
 174 clockDialBlend a050        FID 44.87  手调 clock 诊断
 172 no-GT router               FID 45.04  干净无 GT 整物体路由
 176 B2 α-prior                 FID 47.61  最佳学习软融合
 177 localHF b025               FID 48.03  Screen288 全局 HF 注入（负结果）
+196 footprint 取代余弦 (UV)    FID 49.11  负结果：footprint 代理不能取代法向余弦项（193 无需改写）
 178 O2 TopK-GT oracle          FID 49.20  Screen288 GT 稀疏上界仍差于 172（负结果）
+192 nearest 无扩散 (UV)        FID 52.72  证明补全与融合缺一不可
 178 O1 Sparse-GT oracle        FID 53.01  Screen288 GT 岛注入（负结果）
+180 Sync-DDNM + Screen-Splat   FID 65.23  相对独立 DDNM+SS(83.5) 大胜；已被 Gather 超越
 ```
+
+**协议提醒**：UV 协议与顶点色协议不可直接比较。上表已标注 `(UV)` 的行属 UV 协议，
+表头对照是 185；未标注的 189/182/179/172 等属顶点色协议。
+
+### 194/195/196 full54 结论（2026-08-06）
+
+三组实验一次性回填了官方 UV 协议指标（日志
+`output/10_大狠劲视觉补图/194_195_196_official_eval.log`）：
+
+```text
+                                   FID      LPIPS      PSNR     SSIM
+185 Surface-Gather（对照）        40.82   0.09388   27.4226   0.92567
+195 PA-Gather conflict_anchor     40.19   0.09227   27.5598   0.92770   <- 唯一跑赢
+195 PA-Gather density             41.50   0.09218   27.5839   0.92867
+195 PA-Gather fixed α=0.35        42.03   0.09269   27.5753   0.92824
+195 PA-Gather footprint (T1+T2)   43.63   0.09435   27.5852   0.92798
+194a 信号接线                     44.13   0.09535   27.4017   0.92418
+196 footprint 取代余弦            49.11   0.10219   27.2565   0.92161
+```
+
+三条可写进论文的判断：
+
+```text
+1. 点云颜色的正确用法是"仲裁"而非"混合"。
+   conflict_anchor（把 PC 色作为跨视角冲突的参考基准）FID 40.19，四项均不劣于 185；
+   而两个直接混合变体（density 41.50 / fixed 42.03）都略差于 185。
+   密度驱动 α 好于固定 α，说明自适应本身有效，但"直接改写 texel 颜色"这条路低于仲裁式用法。
+
+2. 剩余头部空间不在权重工程里（194a 负结果对照）。
+   一次性接入 auto_source_confidence / edge_weight_strength / nbf_multilevel / soft_depth_tau，
+   FID 反而退化 3.31。这条与 193 的每项消融（余弦项独占 12.73 FID）合起来说明：
+   现有权重项已接近饱和，叠加手工信号会互相干扰。194a 因此成为 195 结构性改动的对照锚点。
+
+3. footprint 不能取代法向余弦（196 负结果，193 无需改写）。
+   用 UV/world stretch × cos / depth 的 footprint 代理替换余弦项，退化 8.29 FID；
+   在 195 上叠加也是负收益（43.63）。余弦项应作为独立的 surface-aware 权重项来写，
+   不是 footprint 的退化特例。
+```
+
+**关于 189 是否降级为前代对照**：尚不能下结论。195 的验收标准写的是"PA-Gather 打平或超过 189"，
+但 189 的 42.27 是**顶点色协议**，本轮 195 全部是 **UV 协议**，跨协议不可比。
+要兑现这个判断，还需把 `195_pa_gather_conflict_anchor` 在顶点色协议
+（`data/render_meshes.py --by kaolin_per_vertex`）下跑一遍 full54。这是下一步待办。
+
+**对 T7（201 joint geo-texture）的影响**：201 的启用条件是"T2 显示残余误差由几何错位主导"。
+196 的负结果不支持该条件——误差来自 footprint 代理本身的失配，而非几何。201 保持不启用。
 
 177/178 说明：只把 Screen288 往 PC 上稀疏/全局混，官方 FID 打不过 172；  
 174/179 说明：需要 **局部 SD 精修** 升级细节源。179 把 174 自动化后四项全面领先。
@@ -203,6 +273,11 @@ output/10_大狠劲视觉补图/188_GatherRouterLocalRefineFull54/ 精修预算�
 output/10_大狠劲视觉补图/189_GatherRouterRefine12Full54/  当前 SOTA（top-12，FID 42.27）
 output/10_大狠劲视觉补图/190_GatherRefinedViewsFull54/    负结果：SD 精修进 UV atlas 破坏字形
 output/10_大狠劲视觉补图/191_InputDensityStudy/           输入密度标定（分析实验，证明瓶颈在输入）
+output/10_大狠劲视觉补图/192_GatherNearestFull54/         去掉扩散补全的对照（UV FID 52.72）
+output/10_大狠劲视觉补图/193_GatherTermAblation/          Surface-Gather 每项消融（余弦项独占 12.73 FID）
+output/10_大狠劲视觉补图/194_SignalWiring/                T0 信号接线负结果对照（UV FID 44.13）
+output/10_大狠劲视觉补图/195_PAGather/                    T1 PA-Gather 四变体（conflict_anchor UV FID 40.19）
+output/10_大狠劲视觉补图/196_FootprintGather/             T2 footprint 负结果（UV FID 49.11）
 docs/paper/                                            论文表/图/贡献点
 ```
 

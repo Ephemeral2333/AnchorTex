@@ -1,0 +1,3299 @@
+{
+  "version": "surface_detail_broad_visual_protocol_v1",
+  "frozen_at_utc": "2026-09-06T12:08:26.301433+00:00",
+  "split_sha256": "a3bb19167859105d87cd63b2282454f7b2a1ea3edf93aaf9b4625f835c625ea6",
+  "scope": "33 train / 9 validation; full54 has historical development exposure, no pristine test claim",
+  "test_objects_read": false,
+  "new_model_outputs_read_for_selection": false,
+  "train_objects": [
+    "Crosley_Alarm_Clock_Vintage_Metal",
+    "Sonny_School_Bus",
+    "Sterilite_Caddy_Blue_Sky_17_58_x_12_58_x_9_14",
+    "Sushi_Mat",
+    "TABLEWARE_SET_5CHkPjjxVpp",
+    "TABLEWARE_SET_5ww1UFLuCJG",
+    "TEA_SET",
+    "TWISTED_PUZZLE_twb4AyFtu8Q",
+    "TWIST_SHAPE",
+    "Tag_Dishtowel_18_x_26",
+    "Tag_Dishtowel_Basket_Weave_Red_18_x_26",
+    "Tag_Dishtowel_Dobby_Stripe_Blue_18_x_26",
+    "Tag_Dishtowel_Green",
+    "Tag_Dishtowel_Waffle_Gray_Checks_18_x_26",
+    "Target_Basket_Medium",
+    "Threshold_Bamboo_Ceramic_Soap_Dish",
+    "Threshold_Basket_Natural_Finish_Fabric_Liner_Small",
+    "Threshold_Bead_Cereal_Bowl_White",
+    "Threshold_Bistro_Ceramic_Dinner_Plate_Ruby_Ring",
+    "Threshold_Dinner_Plate_Square_Rim_White_Porcelain",
+    "Threshold_Porcelain_Coffee_Mug_All_Over_Bead_White",
+    "Threshold_Porcelain_Pitcher_White",
+    "Threshold_Porcelain_Serving_Bowl_Coupe_White",
+    "Threshold_Porcelain_Spoon_Rest_White",
+    "Threshold_Porcelain_Teapot_White",
+    "Threshold_Ramekin_White_Porcelain",
+    "Threshold_Salad_Plate_Square_Rim_Porcelain",
+    "Threshold_Tray_Rectangle_Porcelain",
+    "Toys_R_Us_Treat_Dispenser_Smart_Puzzle_Foobler",
+    "Toysmith_Windem_Up_Flippin_Animals_Dog",
+    "Utana_5_Porcelain_Ramekin_Large",
+    "VEGETABLE_GARDEN",
+    "Victor_Reversible_Bookend"
+  ],
+  "validation_objects": [
+    "Ecoforms_Cup_B4_SAN",
+    "Embark_Lunch_Cooler_Blue",
+    "Spritz_Easter_Basket_Plastic_Teal",
+    "Squirrel",
+    "Threshold_Hand_Towel_Blue_Medallion_16_x_27",
+    "Threshold_Performance_Bath_Sheet_Sandoval_Blue_33_x_63",
+    "Threshold_Textured_Damask_Bath_Towel_Pink",
+    "TriStar_Products_PPC_Power_Pressure_Cooker_XL_in_Black",
+    "Ubisoft_RockSmith_Real_Tone_Cable_Xbox_360"
+  ],
+  "old_four_validation": [
+    "Threshold_Textured_Damask_Bath_Towel_Pink",
+    "Squirrel",
+    "Ecoforms_Cup_B4_SAN",
+    "Embark_Lunch_Cooler_Blue"
+  ],
+  "excluded_training": {
+    "TABLEWARE_SET": "Historical upstream geometry identity mismatch",
+    "TWISTED_PUZZLE": "Historical upstream geometry identity mismatch",
+    "Smith_Hawken_Woven_BasketTray_Organizer_with_3_Compartments_95_x_9_x_13": "Fewer than two accepted training cameras"
+  },
+  "views": [
+    0,
+    4,
+    9,
+    14,
+    2,
+    5
+  ],
+  "overview_view": 5,
+  "roi_size": 192,
+  "objects": {
+    "Crosley_Alarm_Clock_Vintage_Metal": {
+      "split": "train",
+      "texture_tags": [
+        "local_graphics_or_marks"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Crosley_Alarm_Clock_Vintage_Metal_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "00e65b1f0785deb9070b22001cf2152cd306f262fddaf6b16300c187221b8e47"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Crosley_Alarm_Clock_Vintage_Metal_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "2acdd2de4a5cc0e16f200b8e648bf19945706e736ce019b02b5dc4fe09384d63"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Crosley_Alarm_Clock_Vintage_Metal_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "33afab3a8d5456c1a0266a16db5177dac2de7da3e64e2641853e30555b86c8ab"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Crosley_Alarm_Clock_Vintage_Metal_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "397b900fc90730018cea5f29d386abe0569e7bd346bbed476fec3f5a9484abd5"
+        }
+      ]
+    },
+    "Sonny_School_Bus": {
+      "split": "train",
+      "texture_tags": [
+        "local_graphics_or_marks"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Sonny_School_Bus_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "d9edd56952126d2709174b6e06c860921b1315a3ec9a5104a1c5cb58fa5b1515"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Sonny_School_Bus_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "312b404298b93e841916c047a84c3f2eb4fe314e7766f9e552d0b3becc91bdd6"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Sonny_School_Bus_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "3a01a3829723c7bd5f116e71c40c55b1802f97a5549b9724d474149af2767321"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Sonny_School_Bus_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "005513b62b6d6d637754390e414eb90d18c1504237d831aeb6eecbf1f1d81c01"
+        }
+      ]
+    },
+    "Sterilite_Caddy_Blue_Sky_17_58_x_12_58_x_9_14": {
+      "split": "train",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Sterilite_Caddy_Blue_Sky_17_58_x_12_58_x_9_14_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "ac58863701a0e233624a25c097e85a62bd9a0f8ac06738ef0fecc496cf624281"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Sterilite_Caddy_Blue_Sky_17_58_x_12_58_x_9_14_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "48b85ed586da5d88118958353ef42897fe5c665ef3022244ac140e3648d96c61"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Sterilite_Caddy_Blue_Sky_17_58_x_12_58_x_9_14_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "dea657de6631f02ffc89133135ae8b0c7c441dc889ec39e0baa501efc4819165"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Sterilite_Caddy_Blue_Sky_17_58_x_12_58_x_9_14_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "cf991cf2fc5c7a4c9d9751de1b2d9d68cc9ef4122b4c61e1eb69db3996c53942"
+        }
+      ]
+    },
+    "Sushi_Mat": {
+      "split": "train",
+      "texture_tags": [
+        "regular_weave_or_stripes"
+      ],
+      "geometry_tags": [
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Sushi_Mat_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "7283009da7d096166113db2ebbad70b16ca9da244f7513ff32bf8d04147d2b35"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Sushi_Mat_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "140ec0adcc53bf4a078ee96804187c44e91b4d0def62d1bd3c805125a5563715"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Sushi_Mat_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "322954c00c00c25452b5b7bab57d542fcd7ebf92583eec3ad27ff7004d620ad1"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Sushi_Mat_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "0704c7e6d6c703a74082eaa2c7406f14793a815e983dd4b8a3b48f8ae799223c"
+        }
+      ]
+    },
+    "TABLEWARE_SET_5CHkPjjxVpp": {
+      "split": "train",
+      "texture_tags": [
+        "local_graphics_or_marks"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion",
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TABLEWARE_SET_5CHkPjjxVpp_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "ac1030a3dfe806789c7b8773687af63b9aedb0a1c8bcacabfbc2292f873c6d61"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TABLEWARE_SET_5CHkPjjxVpp_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "2acd01ff644fead3c4b3bc411f8f7ce24469ebc518c26a21bf994325d0a3d5a1"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TABLEWARE_SET_5CHkPjjxVpp_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "806a49ca645a452d7f89ab827e0777d69cc28767a79f4f27c6d1505a303803ad"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TABLEWARE_SET_5CHkPjjxVpp_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "38345bd0476872a7658eb65fb498d68b65fe4714ac065a4ad8d7fe41a3a3a36c"
+        }
+      ]
+    },
+    "TABLEWARE_SET_5ww1UFLuCJG": {
+      "split": "train",
+      "texture_tags": [
+        "local_graphics_or_marks"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion",
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TABLEWARE_SET_5ww1UFLuCJG_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "99463fdc9e1d4949a6390009e14b6a0a3d35b2b5766a49ca8299a862af635951"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TABLEWARE_SET_5ww1UFLuCJG_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "dae5823db6b7b8293964c28d6e742f4a66d3b1a0e56319cdc87a1f75083efee9"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TABLEWARE_SET_5ww1UFLuCJG_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "95258d458b2d739794e295899f35495e8e739e2f13f68258e911254f6ca280f3"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TABLEWARE_SET_5ww1UFLuCJG_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "ffb819395369cea506decbc0ee9d17cf86290c15fb50f54e970265bc65484e54"
+        }
+      ]
+    },
+    "TEA_SET": {
+      "split": "train",
+      "texture_tags": [
+        "local_graphics_or_marks"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TEA_SET_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "e8abd58cb4b94074305708425388135ed05583905c7784325d6a9507676bf686"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TEA_SET_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "64be5f8284c96c66a051ed8591c07c85a6cd1581e68033da27de9f45351f973d"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TEA_SET_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "d9ec21261c731317a17a5b0aa62e903d0cf2f2fec73b44bc7b2315b472f63c60"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TEA_SET_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "1700264c541fbedec5ebf53a5f710117e41ac6527d58cfa1481f7a3924fb9fd7"
+        }
+      ]
+    },
+    "TWISTED_PUZZLE_twb4AyFtu8Q": {
+      "split": "train",
+      "texture_tags": [
+        "local_graphics_or_marks"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion",
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TWISTED_PUZZLE_twb4AyFtu8Q_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "6699cacc31dbb236b96fad5da574a81574bda586157fd9977ad70d351c693532"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TWISTED_PUZZLE_twb4AyFtu8Q_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "6ca66f2076065367693137d1cddaa0bb8d17373419cf36e02bc315338ed46fd7"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TWISTED_PUZZLE_twb4AyFtu8Q_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "169a6c06de3a1a098ab7976b79351ebc89704872c42ca62b500eea8653436456"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TWISTED_PUZZLE_twb4AyFtu8Q_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "a8c8513bf55be28a1f7638655888ee0d1f6c940bdf7e01c668c93d833e780052"
+        }
+      ]
+    },
+    "TWIST_SHAPE": {
+      "split": "train",
+      "texture_tags": [
+        "local_graphics_or_marks"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion",
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TWIST_SHAPE_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "d513cb6b77f96320bdbe4f863034608dc8ed6f17c3f36c25caa8c5a37a55bab3"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TWIST_SHAPE_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "ce606869c8815642584cb3963e38b63168a265cdb4bbb50b1c566d15fcb9947a"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TWIST_SHAPE_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "b42d45b744de66d1112ab555e8803439bfbaef407b22dfb35755fafb0165e73c"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TWIST_SHAPE_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "a0458c65d98ea7f866718f2f24f34d52d217753d2d94c929b5c3714180aab15b"
+        }
+      ]
+    },
+    "Tag_Dishtowel_18_x_26": {
+      "split": "train",
+      "texture_tags": [
+        "regular_weave_or_stripes"
+      ],
+      "geometry_tags": [
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_18_x_26_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "dd57369251ff601ea29fc896dc620285451a645fc911777168c362c6ad18c192"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_18_x_26_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "2ae001478148564f80cafc3d4ca0137aa5dbec967bd3422c738044dc74a06e64"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_18_x_26_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "fca61d0eaa638b017f6a57ec7b743117ee0141cdf8275e1861172917b0d0d7d7"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_18_x_26_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "a18f79f998e633e61724778826d99a9b04e9fe58cb56f794d87c42e8ab91dcec"
+        }
+      ]
+    },
+    "Tag_Dishtowel_Basket_Weave_Red_18_x_26": {
+      "split": "train",
+      "texture_tags": [
+        "regular_weave_or_stripes"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion",
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_Basket_Weave_Red_18_x_26_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "ddbc56dec72b6cee48c2cf60deea0ee869cec9e4e756843413c96cb6008cea1c"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_Basket_Weave_Red_18_x_26_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "3274aee31f7b46e7a1c919b1fd06acaf29f4f4170c476b8851595208ce323d5c"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_Basket_Weave_Red_18_x_26_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "793e31b16956947e9580d8d8ea2f9ca75d2978c9c23185fe927a65db34ad90b6"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_Basket_Weave_Red_18_x_26_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "a3a0e43cc2a1ddd155c67a9331ace18afca7cad53c4251622ea884310b40ad7c"
+        }
+      ]
+    },
+    "Tag_Dishtowel_Dobby_Stripe_Blue_18_x_26": {
+      "split": "train",
+      "texture_tags": [
+        "regular_weave_or_stripes"
+      ],
+      "geometry_tags": [
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_Dobby_Stripe_Blue_18_x_26_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "295c732fccc838e8b5750fd88cbfbc50b6416a2acf58e0605710b86e8208d7f4"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_Dobby_Stripe_Blue_18_x_26_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "b6c224d707d3acc75b23be15f01627111a8d604ebdb5f5c7509fce63851700a3"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_Dobby_Stripe_Blue_18_x_26_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "b77b3987683afb4a32f4c4a1ace595eba45beb46c818cc41ed579d89d6eb79d6"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_Dobby_Stripe_Blue_18_x_26_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "7374c07b5f74f2af37affcec561cdbb3eb53ee25ab714b3deff462c2bc5a7c80"
+        }
+      ]
+    },
+    "Tag_Dishtowel_Green": {
+      "split": "train",
+      "texture_tags": [
+        "regular_weave_or_stripes"
+      ],
+      "geometry_tags": [
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_Green_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "a435c13b816c3e0265832e8e5dc7b9c3723c84d7739040329cef81747ceff260"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_Green_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "38541b78166713558a538fddb91439aadf536b185268f9e3f417e8376e8b86d6"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_Green_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "c14301b01c9fed9017ecc7d053846af904fdf1075384699d8c03f6740dade767"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_Green_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "4689eae3a90ffeef5ae3d12f38c7546c2855c42d09c7f703b26e843634654693"
+        }
+      ]
+    },
+    "Tag_Dishtowel_Waffle_Gray_Checks_18_x_26": {
+      "split": "train",
+      "texture_tags": [
+        "regular_weave_or_stripes"
+      ],
+      "geometry_tags": [
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_Waffle_Gray_Checks_18_x_26_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "5da6a2640a861a436870728c139733a596e0109e74781cdd77f980cd79a5545e"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_Waffle_Gray_Checks_18_x_26_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "2ef545970fbac0005c116c2aded888db8eb87836a234c89b33d180d5124099d6"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_Waffle_Gray_Checks_18_x_26_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "66a2c53840f157a8034be529de57f6670eedb4b19537414d42b6f5a4ee50bb3c"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Tag_Dishtowel_Waffle_Gray_Checks_18_x_26_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "c7b776ceb5698dfa61feae3c1ce7b003bc492826d0fe9413fe9715b6602154f9"
+        }
+      ]
+    },
+    "Target_Basket_Medium": {
+      "split": "train",
+      "texture_tags": [
+        "regular_weave_or_stripes"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Target_Basket_Medium_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "0ebba1ea3fce9cfe6598dbec4ad91a24ed821d91e141379fdd3eac003d8a2a6f"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Target_Basket_Medium_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "1e500875d7b88c7770dfe1d37bd792b47ef707b94c6977fd91e6083514455067"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Target_Basket_Medium_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "f218564e7fb7cd068bdaa65434fd141350682b0c49162a9d0ebddaac7526fc10"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Target_Basket_Medium_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "c60b9cce2a6172f77bb5e7cf3885fafb71b399c72ba9ba50ebc6edea5fade793"
+        }
+      ]
+    },
+    "Threshold_Bamboo_Ceramic_Soap_Dish": {
+      "split": "train",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Bamboo_Ceramic_Soap_Dish_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "8f58719f3140ca59c8a7d725c447c5806473dfd7150f0ec87190faf365a51a2b"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Bamboo_Ceramic_Soap_Dish_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "ec9d9d5db06a47f168559c0d9a39007d07b677a1638e7e924ef16d09f0c42020"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Bamboo_Ceramic_Soap_Dish_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "9b7716164ef9c07911d429060241df1fdb51d56ac1e3468bc107db62797a5ae4"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Bamboo_Ceramic_Soap_Dish_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "15f1fdb2baebd9505d8cc7875c2eecc4e247a13715fa7a68d9ec0a3c74717699"
+        }
+      ]
+    },
+    "Threshold_Basket_Natural_Finish_Fabric_Liner_Small": {
+      "split": "train",
+      "texture_tags": [
+        "regular_weave_or_stripes"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Basket_Natural_Finish_Fabric_Liner_Small_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "1bc05eda742ec3fc26ef870ba904182c83edaa983fde9aaf4b440f21bff1ec3e"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Basket_Natural_Finish_Fabric_Liner_Small_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "7f935a0dfc6bb2325d1375c017eb388fb07ad4a7fe84d7ad4915c51b051301ca"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Basket_Natural_Finish_Fabric_Liner_Small_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "b0d9574ccdf5e6f5c8dff9cf44b21d6e7b12703093b7ae85b49c5c13747bb074"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Basket_Natural_Finish_Fabric_Liner_Small_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "9d0431731c0ba333591456cfa0441b921e93e33fb2d2106c1ff7c45af2a938da"
+        }
+      ]
+    },
+    "Threshold_Bead_Cereal_Bowl_White": {
+      "split": "train",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Bead_Cereal_Bowl_White_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "29a118d001f067d6b6885d527e116b91d79b5c53296a42ab9cf2774323e8cd84"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Bead_Cereal_Bowl_White_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "d5c6b6bfe6d5442452b6a5e9fd36e2ade08951b8bc4ee77074162a0ae03a514d"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Bead_Cereal_Bowl_White_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "6db1dca534a2f87e60a6a2f9f3a8afc445b0e5b9e8ac50776a1342910de1b27e"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Bead_Cereal_Bowl_White_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "49c68eb660377e7507f4174f2bdb7ae735fb808d397e76d7dcd656273e2498da"
+        }
+      ]
+    },
+    "Threshold_Bistro_Ceramic_Dinner_Plate_Ruby_Ring": {
+      "split": "train",
+      "texture_tags": [
+        "local_graphics_or_marks"
+      ],
+      "geometry_tags": [
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Bistro_Ceramic_Dinner_Plate_Ruby_Ring_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "a15efae0956ec4cddaa199e7462ea40a92f8048f7e7f60010cd8df74a59a46b2"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Bistro_Ceramic_Dinner_Plate_Ruby_Ring_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "cf14866348b90f0d509f424f998f4fd5e7fd35f3daabd88ca5bd09b3e1c88aeb"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Bistro_Ceramic_Dinner_Plate_Ruby_Ring_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "aed39b9b089da7016d5095a2d271484caca5f2a9abf0643483ae4cc5aa8b7413"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Bistro_Ceramic_Dinner_Plate_Ruby_Ring_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "bc90dc38ad801edd495d4cc0948401b0e4d466bc45c71c4db3cb7f9a3b2a9686"
+        }
+      ]
+    },
+    "Threshold_Dinner_Plate_Square_Rim_White_Porcelain": {
+      "split": "train",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Dinner_Plate_Square_Rim_White_Porcelain_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "2ecd18f1abb839f14c6ef0d4c9999c9d90a0f46f71e29b6b3ad0127311124941"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Dinner_Plate_Square_Rim_White_Porcelain_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "d3742a6f8a76182f35328bb5ebac3d137f2e5aa3f49f4326f998f93b0adf14ae"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Dinner_Plate_Square_Rim_White_Porcelain_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "07750bc4797399e66fdef3a842d3f0d0d282a1eec5b8e48444bca11fe46dfb71"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Dinner_Plate_Square_Rim_White_Porcelain_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "e41404b608b3bfba1e5174962f64305dfa15aa527c5b75fbadd448f633f659f4"
+        }
+      ]
+    },
+    "Threshold_Porcelain_Coffee_Mug_All_Over_Bead_White": {
+      "split": "train",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Coffee_Mug_All_Over_Bead_White_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "949b773687bbe160f1463cb82f5c83ba7b80bdacaaa7616509ab236adc727768"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Coffee_Mug_All_Over_Bead_White_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "cd8e2aa0fa15324f00e53b8a9bd072f555ded49ab498569577ebeaf2082bcc52"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Coffee_Mug_All_Over_Bead_White_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "0263df0568366a51fbe4fac53c64a8becea7ba4274e3189ab39cee2fc9454b74"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Coffee_Mug_All_Over_Bead_White_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "135a73d36ec47afc2f4f9e034fb8a651a20f9500f5e416db0bce470be020ad21"
+        }
+      ]
+    },
+    "Threshold_Porcelain_Pitcher_White": {
+      "split": "train",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Pitcher_White_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "4731d61a9031236ecdd89fdfb9e3969791bb3fddb37717a98995d0d385733cc5"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Pitcher_White_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "b929062545d3406e41bae464dca1b4490d0f0850d80312c65f8b583aa570769a"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Pitcher_White_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "43d0d44855e04aae2053316361d8cbb78ee94d7f13912d176861322129c71d43"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Pitcher_White_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "57384e683d031f285bc12e5c44b835e9aea4f9b1404bb5f69e8db198306bdc7b"
+        }
+      ]
+    },
+    "Threshold_Porcelain_Serving_Bowl_Coupe_White": {
+      "split": "train",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Serving_Bowl_Coupe_White_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "4a397a13ecbb8e4419b2c9446fb62b964385c26263811c01506956cbbfa67355"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Serving_Bowl_Coupe_White_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "efdbacbee8cb9492105a107f49a2ef3c97c64ccfed1ce361805552b6adc0c038"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Serving_Bowl_Coupe_White_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "e43f1ec17a7a5db759d4f1cc0a2fc4d9723341d1f2ffd33d1c18bc2bf5991ebf"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Serving_Bowl_Coupe_White_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "6aaa7d94122dd74db3130d4806b33e5b2d3628b8dd9e27d3079eba5e9b8dbbad"
+        }
+      ]
+    },
+    "Threshold_Porcelain_Spoon_Rest_White": {
+      "split": "train",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Spoon_Rest_White_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "c9561816c51961e33256f1da988e174a7e1b07fe5c71291667d86c11e4d3e3a3"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Spoon_Rest_White_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "27b12b0c13525252287369cf7836602a3906952f0d879a878dbce37df6fa5a50"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Spoon_Rest_White_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "6fd082a327a91b5eacbb942bb3c863e784acc840520f6273fc7cbad654e533de"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Spoon_Rest_White_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "a358dd77130897507e186d0e904748eed7c88bf08eb98b28064573b1d9dbc4c2"
+        }
+      ]
+    },
+    "Threshold_Porcelain_Teapot_White": {
+      "split": "train",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Teapot_White_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "1d8af17dabdfd6b690aa341b35c123627d54aa35f1b620116a7bf8f317399889"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Teapot_White_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "556a7e2cd3a1370d1525e3ac4cfeb78177d744ed7c710cbcedf7aa3345d99472"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Teapot_White_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "8bdad1b3a0250a0118e132511c772f83d45e13e43a713875d46969137ba224d9"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Porcelain_Teapot_White_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "662f4724aadf8c64096d7ceacf6bb0ee5090c5908e97636107665531be607cc8"
+        }
+      ]
+    },
+    "Threshold_Ramekin_White_Porcelain": {
+      "split": "train",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Ramekin_White_Porcelain_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "fb6c438d2dd4b79b259ea1f412f6358f66ceef61c6394c2a4800e6ef52e16880"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Ramekin_White_Porcelain_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "9cdc58e85a1a152432dc1ae11cad72abb40ff3561ee43f0b661c3e9a3c31255c"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Ramekin_White_Porcelain_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "3659ebb373fff1fd337609b3aea77ab6f2c4b1ef3813005159059ba69623de6d"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Ramekin_White_Porcelain_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "df2614dc7fe594267b4d08f022f5df0cd573cda94abb8a07b9f9fb8e996e7d8e"
+        }
+      ]
+    },
+    "Threshold_Salad_Plate_Square_Rim_Porcelain": {
+      "split": "train",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Salad_Plate_Square_Rim_Porcelain_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "b51d08f156dc0810c6ede19909f0f522d704cc8977129e69db1dbbba1b3970c3"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Salad_Plate_Square_Rim_Porcelain_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "b21645f7e327f779919a44f7cb46adc143e9918d34b0ed8fb6ccbf95bd7ced36"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Salad_Plate_Square_Rim_Porcelain_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "87ee85fa687830e3d15a02a8cfdc2ef7c62231913d4fada0974120d7138e8711"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Salad_Plate_Square_Rim_Porcelain_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "cc224c711ccd5664de4bd87a9e786d6bffde25f5dc220665bc5c1d22eda6308d"
+        }
+      ]
+    },
+    "Threshold_Tray_Rectangle_Porcelain": {
+      "split": "train",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Tray_Rectangle_Porcelain_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "0412ae0f450a2c2cb8fb602722544e46fcd191a607172990997336160265a680"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Tray_Rectangle_Porcelain_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "efa7c71f7795b0967981d75830db0167c9b3c4041e3ce174e8eab5207b961e39"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Tray_Rectangle_Porcelain_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "7ce273bb3eea390c632ca3a1c2974bccc9cc1c30490799f7217e293885334484"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Tray_Rectangle_Porcelain_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "48bb96b96af8ff0ff7ca2c735ef6b3f48278441bcf044e54b87b0e7731fca511"
+        }
+      ]
+    },
+    "Toys_R_Us_Treat_Dispenser_Smart_Puzzle_Foobler": {
+      "split": "train",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Toys_R_Us_Treat_Dispenser_Smart_Puzzle_Foobler_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "20f6d976391b805610905c6c6d6215a0c1cec7663f0977fb0d110683ec0ebeb4"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Toys_R_Us_Treat_Dispenser_Smart_Puzzle_Foobler_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "c390b178d4fc69f5cb352eabb95e6169c0e17e460216866e3b0ca6bb8260dab6"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Toys_R_Us_Treat_Dispenser_Smart_Puzzle_Foobler_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "df4db349ce0e645893a9ede97e01178a747cd8af74c57f6d02ddfa1870babde3"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Toys_R_Us_Treat_Dispenser_Smart_Puzzle_Foobler_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "e6bbc2d02129640e3bd13980c6180ff6cf923bef30c0f942937f823f205225c3"
+        }
+      ]
+    },
+    "Toysmith_Windem_Up_Flippin_Animals_Dog": {
+      "split": "train",
+      "texture_tags": [
+        "local_graphics_or_marks"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Toysmith_Windem_Up_Flippin_Animals_Dog_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "b8a518d4263bcb8558fd3ebccc5a5860cbcca821be14bd60bd9332963bb8baa3"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Toysmith_Windem_Up_Flippin_Animals_Dog_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "379281f4f5d4ad33d4c02c33adef99429879852713856b0e99a1bf6c8e02c2d5"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Toysmith_Windem_Up_Flippin_Animals_Dog_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "02ae19e521cad6c3cd0d9edfa71148e961d3b22ebcea66b0a1d40f49f71bf108"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Toysmith_Windem_Up_Flippin_Animals_Dog_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "9c2400761e0ead2a2350884bcbabdc75075837d925b76c883c640f7e15032ac1"
+        }
+      ]
+    },
+    "Utana_5_Porcelain_Ramekin_Large": {
+      "split": "train",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Utana_5_Porcelain_Ramekin_Large_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "9d9597f31c88bf20080378e269114a7b1ec3467be67794aa9e138587cfcc28f8"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Utana_5_Porcelain_Ramekin_Large_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "753ec338f49bd51c15ceb8614fd1211bbc58c53145175047c8b3c866fc1c58b4"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Utana_5_Porcelain_Ramekin_Large_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "ad7b38b892e0bda8853473e2204f90521eee3e855233acbe7623a05e0426bb6c"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Utana_5_Porcelain_Ramekin_Large_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "3d80c92aeb72ebdd20032208fb2f222602f969215ac1cb8c1efdf0a5b389fdd7"
+        }
+      ]
+    },
+    "VEGETABLE_GARDEN": {
+      "split": "train",
+      "texture_tags": [
+        "local_graphics_or_marks"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion",
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/VEGETABLE_GARDEN_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "0fbe7ae3d6a34580fc2cf75d91076fe3136ff4efa8e05aa48d3e94ff98495578"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/VEGETABLE_GARDEN_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "9a328551bf4719420526ed99ea1865ccd813f0d9e71bb05b9c10a375e2c0cc3f"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/VEGETABLE_GARDEN_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "815210c7acd19ec2274238541c7116821bd7ed8a87662e6ef0c06091526856e6"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/VEGETABLE_GARDEN_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "71e21e99dae3f1065d0520d6cfa30c81c7071320a8361694eb7991e1147331f4"
+        }
+      ]
+    },
+    "Victor_Reversible_Bookend": {
+      "split": "train",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Victor_Reversible_Bookend_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "708153781a2587417c207e1df9f2efede48feaca086df14311c404856da50cbb"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Victor_Reversible_Bookend_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "bbb6448f993112039b837a4b9a3acd4f10bfe1e462af83475304c906061638e5"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Victor_Reversible_Bookend_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "14f2bb31b0e9d4efc94348b231348d8b7b6f05ee8527676c1c0cf38d43c18a74"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Victor_Reversible_Bookend_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "cc85c8386e11916667605c8bd67ab37199f6a7c7c94540f348965914235b300c"
+        }
+      ]
+    },
+    "Ecoforms_Cup_B4_SAN": {
+      "split": "validation",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Ecoforms_Cup_B4_SAN_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "dc048469843b31626bc8fe22a2e97d414d37d1b5916e1a08c7c77cb4fe1f085b"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Ecoforms_Cup_B4_SAN_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "e78746dfdaafc3b72ca34be3656141a18de0f6099cab6c2da0c34abf2decc59f"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Ecoforms_Cup_B4_SAN_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "1142e257a73aa0ae1e0c99b8e0dcd781e4e493252c40099d705c446f9c7bb6a9"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Ecoforms_Cup_B4_SAN_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "45beb2880439f7b3b311c569a1bcc476c07e756d238fbef9ae48e01a690a20d1"
+        }
+      ],
+      "display_name": "Cup",
+      "views": [
+        {
+          "view": 0,
+          "detail_box": [
+            247,
+            294,
+            439,
+            486
+          ],
+          "foreground_box": [
+            183,
+            198,
+            987,
+            949
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Ecoforms_Cup_B4_SAN/geometry_cache/view_000.pt",
+          "geometry_sha256": "91661aba80c9402d7d36c407ef09fe04fea9f6fd629eda5435d2969aea3ce491",
+          "raw_point_support_fraction": 0.03183054178953171,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 3.8844380469527096e-05,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Ecoforms_Cup_B4_SAN/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9672396183013916
+        },
+        {
+          "view": 4,
+          "detail_box": [
+            405,
+            63,
+            597,
+            255
+          ],
+          "foreground_box": [
+            197,
+            31,
+            944,
+            835
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Ecoforms_Cup_B4_SAN/geometry_cache/view_004.pt",
+          "geometry_sha256": "254ecaa22f8c1fc783a52a13280d1dcf477d42e7f66f1bb1defa8e01e3423f2b",
+          "raw_point_support_fraction": 0.03506370633840561,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 0.060502372682094574,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Ecoforms_Cup_B4_SAN/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9656132459640503
+        },
+        {
+          "view": 9,
+          "detail_box": [
+            716,
+            225,
+            908,
+            417
+          ],
+          "foreground_box": [
+            92,
+            193,
+            930,
+            840
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Ecoforms_Cup_B4_SAN/geometry_cache/view_009.pt",
+          "geometry_sha256": "d153e5d1a606db667c0f74a8e269dbc29f085e2c72e188f118e8d7dc1d006ed1",
+          "raw_point_support_fraction": 0.030924638733267784,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 0.00859878771007061,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Ecoforms_Cup_B4_SAN/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9641989469528198
+        },
+        {
+          "view": 14,
+          "detail_box": [
+            475,
+            601,
+            667,
+            793
+          ],
+          "foreground_box": [
+            107,
+            185,
+            828,
+            840
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Ecoforms_Cup_B4_SAN/geometry_cache/view_014.pt",
+          "geometry_sha256": "20e6688acbb0559c63fbfa6e7552892d8113d71de8933dad6ca6a457788d7ecb",
+          "raw_point_support_fraction": 0.038657233119010925,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 0.0005933573702350259,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Ecoforms_Cup_B4_SAN/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9434352517127991
+        },
+        {
+          "view": 2,
+          "detail_box": [
+            599,
+            508,
+            791,
+            700
+          ],
+          "foreground_box": [
+            39,
+            76,
+            842,
+            818
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Ecoforms_Cup_B4_SAN/geometry_cache/view_002.pt",
+          "geometry_sha256": "9c3f211b265b4b2140ef5c5fef60141455db8b4e7d2b7998775002100092dbcd",
+          "raw_point_support_fraction": 0.03270044922828674,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 0.00034694140776991844,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Ecoforms_Cup_B4_SAN/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9669819474220276
+        },
+        {
+          "view": 5,
+          "detail_box": [
+            442,
+            52,
+            634,
+            244
+          ],
+          "foreground_box": [
+            74,
+            36,
+            820,
+            833
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Ecoforms_Cup_B4_SAN/geometry_cache/view_005.pt",
+          "geometry_sha256": "23c13204ca36d411d3c906923f10b55d0da981aee009892fc60e978c286c5e10",
+          "raw_point_support_fraction": 0.03490732982754707,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 0.0060614123940467834,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Ecoforms_Cup_B4_SAN/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9684067368507385
+        }
+      ]
+    },
+    "Embark_Lunch_Cooler_Blue": {
+      "split": "validation",
+      "texture_tags": [
+        "local_graphics_or_marks",
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Embark_Lunch_Cooler_Blue_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "982e5d8b64b38061c4be840966e9655a6d791a6bfb9eeb6ea3c035a0217743b4"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Embark_Lunch_Cooler_Blue_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "f5058251c44db1315c265e6d2b10e20a406b7916fec39d2a9c5c63a485fa5b75"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Embark_Lunch_Cooler_Blue_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "3fb91b5a712e3cda68f578ec323b83b8f1e4e929982d771b77b49359471ceea3"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Embark_Lunch_Cooler_Blue_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "109803460d05c6ea0f87ba11b512237f10c52a35a7c5af5764607ee55af748f1"
+        }
+      ],
+      "display_name": "Cooler bag",
+      "views": [
+        {
+          "view": 0,
+          "detail_box": [
+            611,
+            539,
+            803,
+            731
+          ],
+          "foreground_box": [
+            99,
+            91,
+            875,
+            856
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Embark_Lunch_Cooler_Blue/geometry_cache/view_000.pt",
+          "geometry_sha256": "ac5abe54a2f49b1d014a05b3b042fcea8408d41598e47dc147e48c8ba8d9bd2e",
+          "raw_point_support_fraction": 0.03589349985122681,
+          "no_source_fraction": 0.0003933013940695673,
+          "one_or_fewer_source_fraction": 0.012770089320838451,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Embark_Lunch_Cooler_Blue/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9121256470680237
+        },
+        {
+          "view": 4,
+          "detail_box": [
+            225,
+            274,
+            417,
+            466
+          ],
+          "foreground_box": [
+            113,
+            146,
+            861,
+            869
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Embark_Lunch_Cooler_Blue/geometry_cache/view_004.pt",
+          "geometry_sha256": "8d81d1f7cd9771ebec6202bb717697f8e3079960ed71dc7875f9994a2082046a",
+          "raw_point_support_fraction": 0.03845398873090744,
+          "no_source_fraction": 0.002609986113384366,
+          "one_or_fewer_source_fraction": 0.032229285687208176,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Embark_Lunch_Cooler_Blue/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.8458693623542786
+        },
+        {
+          "view": 9,
+          "detail_box": [
+            176,
+            405,
+            368,
+            597
+          ],
+          "foreground_box": [
+            144,
+            261,
+            920,
+            857
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Embark_Lunch_Cooler_Blue/geometry_cache/view_009.pt",
+          "geometry_sha256": "a4518d2e012ab32266d1b421ff0cf0580dd19768d8cd1387694d2b897487912a",
+          "raw_point_support_fraction": 0.03062109276652336,
+          "no_source_fraction": 0.0006931097595952451,
+          "one_or_fewer_source_fraction": 0.01988479495048523,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Embark_Lunch_Cooler_Blue/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.8663568496704102
+        },
+        {
+          "view": 14,
+          "detail_box": [
+            687,
+            544,
+            879,
+            736
+          ],
+          "foreground_box": [
+            127,
+            208,
+            897,
+            831
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Embark_Lunch_Cooler_Blue/geometry_cache/view_014.pt",
+          "geometry_sha256": "245c36aca94a6f05bbf31e8c23cef3d1b82bcd3c435792cf330a55dfb99aa6d7",
+          "raw_point_support_fraction": 0.020179035142064095,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 0.007239826023578644,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Embark_Lunch_Cooler_Blue/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9357871413230896
+        },
+        {
+          "view": 2,
+          "detail_box": [
+            115,
+            343,
+            307,
+            535
+          ],
+          "foreground_box": [
+            99,
+            199,
+            898,
+            972
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Embark_Lunch_Cooler_Blue/geometry_cache/view_002.pt",
+          "geometry_sha256": "d8aa76312ad42aa9cfe183a702a597c8d62f8a7b28cb70c528b61c08b861c6d1",
+          "raw_point_support_fraction": 0.03436662256717682,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 0.007802633102983236,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Embark_Lunch_Cooler_Blue/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9357929825782776
+        },
+        {
+          "view": 5,
+          "detail_box": [
+            592,
+            194,
+            784,
+            386
+          ],
+          "foreground_box": [
+            192,
+            114,
+            961,
+            849
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Embark_Lunch_Cooler_Blue/geometry_cache/view_005.pt",
+          "geometry_sha256": "e4eeadd2ad81a1bd06b56afdd4ed9a81e8651e6679a6a6f81c604dfc8ad52228",
+          "raw_point_support_fraction": 0.03605541214346886,
+          "no_source_fraction": 0.00017601421859581023,
+          "one_or_fewer_source_fraction": 0.020332392305135727,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Embark_Lunch_Cooler_Blue/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.8731817603111267
+        }
+      ]
+    },
+    "Spritz_Easter_Basket_Plastic_Teal": {
+      "split": "validation",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Spritz_Easter_Basket_Plastic_Teal_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "3336e7bc4ca825a89978642aa6314ec5b0547bf64098b23954bd35be07025ed9"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Spritz_Easter_Basket_Plastic_Teal_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "8479ffa54da9d8472bb6ff539880263a36fd2fc2b18b6616fc8b2f7f958e7c68"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Spritz_Easter_Basket_Plastic_Teal_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "81a653b5cf70a84a6ea37d63af059670a84e5679e292eba844f982b1eb7a6350"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Spritz_Easter_Basket_Plastic_Teal_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "b9c5ee10e3567a41122fb539336b7a2f9bf90438a726286756c4b8d68ec05d44"
+        }
+      ],
+      "display_name": "Teal basket",
+      "views": [
+        {
+          "view": 0,
+          "detail_box": [
+            541,
+            165,
+            733,
+            357
+          ],
+          "foreground_box": [
+            125,
+            101,
+            970,
+            930
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Spritz_Easter_Basket_Plastic_Teal/geometry_cache/view_000.pt",
+          "geometry_sha256": "48781ea3b72b972459a7349c4acacb5f4881b9fbfda150654b2638f35df2327a",
+          "raw_point_support_fraction": 0.03376932069659233,
+          "no_source_fraction": 4.346115929365624e-06,
+          "one_or_fewer_source_fraction": 0.019776999950408936,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.91654372215271
+        },
+        {
+          "view": 4,
+          "detail_box": [
+            131,
+            544,
+            323,
+            736
+          ],
+          "foreground_box": [
+            99,
+            64,
+            924,
+            899
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Spritz_Easter_Basket_Plastic_Teal/geometry_cache/view_004.pt",
+          "geometry_sha256": "1b5eaeb35e9129d5db35b72d921997edf1ef939ea25b313ce21637f17ad4e1ca",
+          "raw_point_support_fraction": 0.01927003636956215,
+          "no_source_fraction": 4.433970389072783e-06,
+          "one_or_fewer_source_fraction": 0.013563515618443489,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": false,
+          "reliable_foreground_fraction": 0.42349961400032043
+        },
+        {
+          "view": 9,
+          "detail_box": [
+            212,
+            647,
+            404,
+            839
+          ],
+          "foreground_box": [
+            100,
+            215,
+            921,
+            915
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Spritz_Easter_Basket_Plastic_Teal/geometry_cache/view_009.pt",
+          "geometry_sha256": "8c5d27ec69cbb8179ea58c93e3684c2c72b511135bb7b659dca4a2d0506caf38",
+          "raw_point_support_fraction": 0.021611947566270828,
+          "no_source_fraction": 4.7661146709288005e-06,
+          "one_or_fewer_source_fraction": 0.0007101511000655591,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.7251762747764587
+        },
+        {
+          "view": 14,
+          "detail_box": [
+            141,
+            348,
+            333,
+            540
+          ],
+          "foreground_box": [
+            109,
+            108,
+            929,
+            907
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Spritz_Easter_Basket_Plastic_Teal/geometry_cache/view_014.pt",
+          "geometry_sha256": "75c4c72d20a482ba8fed644204209e9c858189fd6f52d8b28df9e4d835873ad4",
+          "raw_point_support_fraction": 0.0280962772667408,
+          "no_source_fraction": 4.374663603812223e-06,
+          "one_or_fewer_source_fraction": 0.00165799749083817,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.8804032802581787
+        },
+        {
+          "view": 2,
+          "detail_box": [
+            292,
+            644,
+            484,
+            836
+          ],
+          "foreground_box": [
+            52,
+            100,
+            901,
+            931
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Spritz_Easter_Basket_Plastic_Teal/geometry_cache/view_002.pt",
+          "geometry_sha256": "48731e8e999ff295a5892cbfe08abf1aa5aa7678648cfbb9c6385adb653f82db",
+          "raw_point_support_fraction": 0.034192949533462524,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 0.0017278703162446618,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9010569453239441
+        },
+        {
+          "view": 5,
+          "detail_box": [
+            373,
+            343,
+            565,
+            535
+          ],
+          "foreground_box": [
+            101,
+            71,
+            929,
+            897
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Spritz_Easter_Basket_Plastic_Teal/geometry_cache/view_005.pt",
+          "geometry_sha256": "25a95a6e134ea09676cfbb658a73f0b98e4660d3e14a7f36befc2f79e099f418",
+          "raw_point_support_fraction": 0.019126592203974724,
+          "no_source_fraction": 0.00011526048911036924,
+          "one_or_fewer_source_fraction": 0.010679327882826328,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": false,
+          "reliable_foreground_fraction": 0.45266783237457275
+        }
+      ]
+    },
+    "Squirrel": {
+      "split": "validation",
+      "texture_tags": [
+        "irregular_natural_texture"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Squirrel_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "15a78b0fd7f7d6dc37f1023d0e340b3a9782cbcba55aa21ebd2c9b871b0ff9e2"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Squirrel_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "b6924183fc397b22f9c48432470e5c418b3b4132ea1c9bdbded94681ce1a1660"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Squirrel_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "5fe1a1a4d34dd9c254d79ebe729a9697ca076d2b1d5c950d5188a12546a0ce6f"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Squirrel_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "c12ae2f277b29a92bce61b80fb7e29c056c47a5631dfba8da269ba6e39285ffa"
+        }
+      ],
+      "display_name": "Squirrel",
+      "views": [
+        {
+          "view": 0,
+          "detail_box": [
+            343,
+            542,
+            535,
+            734
+          ],
+          "foreground_box": [
+            23,
+            110,
+            825,
+            873
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Squirrel/geometry_cache/view_000.pt",
+          "geometry_sha256": "53b0867c2215145b998506ebe150eb618f20431d653f76fdcf775843e65bced9",
+          "raw_point_support_fraction": 0.03216078504920006,
+          "no_source_fraction": 0.0017209678189828992,
+          "one_or_fewer_source_fraction": 0.03201763704419136,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Squirrel/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9010905027389526
+        },
+        {
+          "view": 4,
+          "detail_box": [
+            488,
+            553,
+            680,
+            745
+          ],
+          "foreground_box": [
+            56,
+            265,
+            896,
+            915
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Squirrel/geometry_cache/view_004.pt",
+          "geometry_sha256": "449ad1f0a555fa52ec29e69c982479db28f11fea1e30d8dd758f31a255b6e449",
+          "raw_point_support_fraction": 0.03339611366391182,
+          "no_source_fraction": 8.73101016622968e-05,
+          "one_or_fewer_source_fraction": 0.02000024914741516,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Squirrel/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.8350930213928223
+        },
+        {
+          "view": 9,
+          "detail_box": [
+            404,
+            324,
+            596,
+            516
+          ],
+          "foreground_box": [
+            212,
+            164,
+            805,
+            1010
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Squirrel/geometry_cache/view_009.pt",
+          "geometry_sha256": "e7bb6a63f8f53f8e118c8ff088b3d19226831aaa6a6fd0b5fa9cacfb0e7da040",
+          "raw_point_support_fraction": 0.02848793938755989,
+          "no_source_fraction": 0.0006249192520044744,
+          "one_or_fewer_source_fraction": 0.03216763213276863,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Squirrel/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.8753129243850708
+        },
+        {
+          "view": 14,
+          "detail_box": [
+            317,
+            177,
+            509,
+            369
+          ],
+          "foreground_box": [
+            253,
+            129,
+            944,
+            917
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Squirrel/geometry_cache/view_014.pt",
+          "geometry_sha256": "88cb1a0f1896f916b1300bdd0fa44765ebbda0a32e626100e99505cada70d6f6",
+          "raw_point_support_fraction": 0.023009691387414932,
+          "no_source_fraction": 2.4908254999900237e-05,
+          "one_or_fewer_source_fraction": 0.031190669164061546,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Squirrel/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.8609095215797424
+        },
+        {
+          "view": 2,
+          "detail_box": [
+            254,
+            468,
+            446,
+            660
+          ],
+          "foreground_box": [
+            174,
+            180,
+            920,
+            1024
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Squirrel/geometry_cache/view_002.pt",
+          "geometry_sha256": "2e12080340c0dd4b9d147b829f975838e4a3196c76357986ef2987258cd0be77",
+          "raw_point_support_fraction": 0.03235379606485367,
+          "no_source_fraction": 0.0044669657945632935,
+          "one_or_fewer_source_fraction": 0.07175327837467194,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Squirrel/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.7395181059837341
+        },
+        {
+          "view": 5,
+          "detail_box": [
+            412,
+            564,
+            604,
+            756
+          ],
+          "foreground_box": [
+            140,
+            148,
+            963,
+            963
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Squirrel/geometry_cache/view_005.pt",
+          "geometry_sha256": "afb74ecbbdf8fa8ef9f8af1ee5ba96e168844fd621c94b200f62838ef8bbe6a3",
+          "raw_point_support_fraction": 0.0331578329205513,
+          "no_source_fraction": 0.007488264236599207,
+          "one_or_fewer_source_fraction": 0.11410509049892426,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Squirrel/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.8279768824577332
+        }
+      ]
+    },
+    "Threshold_Hand_Towel_Blue_Medallion_16_x_27": {
+      "split": "validation",
+      "texture_tags": [
+        "local_graphics_or_marks",
+        "regular_weave_or_stripes"
+      ],
+      "geometry_tags": [
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Hand_Towel_Blue_Medallion_16_x_27_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "78a1e30599e6c7958c0ccc99ecb83d6114f5820c09cd43687ba827ed79e47e27"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Hand_Towel_Blue_Medallion_16_x_27_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "288247d30a4fe3c9db14666754103f4dd1375fce5417fa178b472ba8f287c56f"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Hand_Towel_Blue_Medallion_16_x_27_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "74d7bb21e36b5a781c925d4c98aa4c2888b32bdf334642ecb302810a349861fd"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Hand_Towel_Blue_Medallion_16_x_27_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "0990828ae533a8811d3e64f0d4de8987af53563ba5a51e7138b6776404d6dc00"
+        }
+      ],
+      "display_name": "Medallion towel",
+      "views": [
+        {
+          "view": 0,
+          "detail_box": [
+            316,
+            705,
+            508,
+            897
+          ],
+          "foreground_box": [
+            236,
+            81,
+            837,
+            940
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Hand_Towel_Blue_Medallion_16_x_27/geometry_cache/view_000.pt",
+          "geometry_sha256": "fe88944264552de48fb663b53c46350a69e77086e5fbbd4b42c3ba7b83a22fa1",
+          "raw_point_support_fraction": 0.043640609830617905,
+          "no_source_fraction": 0.00016057075117714703,
+          "one_or_fewer_source_fraction": 0.04891425743699074,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.867003321647644
+        },
+        {
+          "view": 4,
+          "detail_box": [
+            497,
+            696,
+            689,
+            888
+          ],
+          "foreground_box": [
+            161,
+            104,
+            778,
+            940
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Hand_Towel_Blue_Medallion_16_x_27/geometry_cache/view_004.pt",
+          "geometry_sha256": "b0f645e832497077bcde38ea96e7c05e098462266e1537848cf2b317d4cb498b",
+          "raw_point_support_fraction": 0.04394018277525902,
+          "no_source_fraction": 0.00011483978596515954,
+          "one_or_fewer_source_fraction": 0.005953046027570963,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.8765906691551208
+        },
+        {
+          "view": 9,
+          "detail_box": [
+            254,
+            525,
+            446,
+            717
+          ],
+          "foreground_box": [
+            110,
+            349,
+            916,
+            764
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Hand_Towel_Blue_Medallion_16_x_27/geometry_cache/view_009.pt",
+          "geometry_sha256": "eaa71f535306ea4764dc4fe55ef301f16cbf18a72f9e1ac16341c21d5d446dd4",
+          "raw_point_support_fraction": 0.05028292536735535,
+          "no_source_fraction": 6.227244739420712e-05,
+          "one_or_fewer_source_fraction": 0.02827584184706211,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.6538814306259155
+        },
+        {
+          "view": 14,
+          "detail_box": [
+            467,
+            648,
+            659,
+            840
+          ],
+          "foreground_box": [
+            179,
+            120,
+            823,
+            911
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Hand_Towel_Blue_Medallion_16_x_27/geometry_cache/view_014.pt",
+          "geometry_sha256": "a2434f6bd112c4265c8cde5cab1d1c38cf00592478ec09ce800092def5d715ec",
+          "raw_point_support_fraction": 0.031221071258187294,
+          "no_source_fraction": 4.77167532153544e-06,
+          "one_or_fewer_source_fraction": 0.0026959965471178293,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9476618766784668
+        },
+        {
+          "view": 2,
+          "detail_box": [
+            529,
+            500,
+            721,
+            692
+          ],
+          "foreground_box": [
+            161,
+            84,
+            794,
+            924
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Hand_Towel_Blue_Medallion_16_x_27/geometry_cache/view_002.pt",
+          "geometry_sha256": "5190916870a25917dd7efe05047bbba93fc7f575fc7875db3f55eae9b00a8327",
+          "raw_point_support_fraction": 0.041343849152326584,
+          "no_source_fraction": 3.6021647247252986e-05,
+          "one_or_fewer_source_fraction": 0.0058234999887645245,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9088832139968872
+        },
+        {
+          "view": 5,
+          "detail_box": [
+            307,
+            697,
+            499,
+            889
+          ],
+          "foreground_box": [
+            259,
+            89,
+            854,
+            928
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Hand_Towel_Blue_Medallion_16_x_27/geometry_cache/view_005.pt",
+          "geometry_sha256": "c7f6dbc78ede2029d810b5bbc4d06fc3c44dc59ce748360f2135445312129a58",
+          "raw_point_support_fraction": 0.045978352427482605,
+          "no_source_fraction": 0.0008478552917949855,
+          "one_or_fewer_source_fraction": 0.012303609400987625,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.8088021874427795
+        }
+      ]
+    },
+    "Threshold_Performance_Bath_Sheet_Sandoval_Blue_33_x_63": {
+      "split": "validation",
+      "texture_tags": [
+        "regular_weave_or_stripes"
+      ],
+      "geometry_tags": [
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Performance_Bath_Sheet_Sandoval_Blue_33_x_63_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "275ace4c6e353fcb76321a804ad66e20e89253d4e9237cb970fff018e2833ece"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Performance_Bath_Sheet_Sandoval_Blue_33_x_63_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "ec60b5fed031153a6973ac933546e38f4b957ddbf2fd1a30e0112da9c309f1b5"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Performance_Bath_Sheet_Sandoval_Blue_33_x_63_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "d31262517da26a1a969c82922e58407c9eb4d599d4795d1188daf95e4645e8a5"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Performance_Bath_Sheet_Sandoval_Blue_33_x_63_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "73ff0cf2fd33d8e335cbb9527b5d9caf3e514eb68579fb91e6df280f9f05262c"
+        }
+      ],
+      "display_name": "Blue bath sheet",
+      "views": [
+        {
+          "view": 0,
+          "detail_box": [
+            490,
+            218,
+            682,
+            410
+          ],
+          "foreground_box": [
+            314,
+            138,
+            723,
+            912
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Performance_Bath_Sheet_Sandoval_Blue_33_x_63/geometry_cache/view_000.pt",
+          "geometry_sha256": "eb6d97e5644b294e6d9a27902d51393dd8f8aba922f1ee110591755634edd142",
+          "raw_point_support_fraction": 0.06814289838075638,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 0.009756029583513737,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.746623158454895
+        },
+        {
+          "view": 4,
+          "detail_box": [
+            361,
+            225,
+            553,
+            417
+          ],
+          "foreground_box": [
+            281,
+            145,
+            682,
+            919
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Performance_Bath_Sheet_Sandoval_Blue_33_x_63/geometry_cache/view_004.pt",
+          "geometry_sha256": "ed54d7b041939f2b718740ef414667fe71e82b1e346eecb6eef8c9b3f4d3dd87",
+          "raw_point_support_fraction": 0.07079891860485077,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 0.0008763291989453137,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.7630612850189209
+        },
+        {
+          "view": 9,
+          "detail_box": [
+            332,
+            355,
+            524,
+            547
+          ],
+          "foreground_box": [
+            236,
+            339,
+            769,
+            780
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Performance_Bath_Sheet_Sandoval_Blue_33_x_63/geometry_cache/view_009.pt",
+          "geometry_sha256": "693399edbfbdb1cb24cbd5b6c2b94dbf3c9b3041fe3e0e92d3b4485295aca9ba",
+          "raw_point_support_fraction": 0.0727090910077095,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 0.0002716250601224601,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.6973479390144348
+        },
+        {
+          "view": 14,
+          "detail_box": [
+            315,
+            602,
+            507,
+            794
+          ],
+          "foreground_box": [
+            299,
+            122,
+            726,
+            905
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Performance_Bath_Sheet_Sandoval_Blue_33_x_63/geometry_cache/view_014.pt",
+          "geometry_sha256": "cfb4fcf5b793f9373368d9aa4d0b32719df14305d931706ee7749e0ec2c9339f",
+          "raw_point_support_fraction": 0.04308323934674263,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 0.0003348998143337667,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.959592342376709
+        },
+        {
+          "view": 2,
+          "detail_box": [
+            358,
+            645,
+            550,
+            837
+          ],
+          "foreground_box": [
+            310,
+            117,
+            716,
+            872
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Performance_Bath_Sheet_Sandoval_Blue_33_x_63/geometry_cache/view_002.pt",
+          "geometry_sha256": "7e75381a3748ee3f50ae93434149ba3ef25f19c015420f54684fade5a33e33ad",
+          "raw_point_support_fraction": 0.06005878746509552,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 0.0008512639906257391,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9115014672279358
+        },
+        {
+          "view": 5,
+          "detail_box": [
+            361,
+            276,
+            553,
+            468
+          ],
+          "foreground_box": [
+            329,
+            164,
+            732,
+            918
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Performance_Bath_Sheet_Sandoval_Blue_33_x_63/geometry_cache/view_005.pt",
+          "geometry_sha256": "d9ea7f70d946d708a01d8439bd51189fbea278a0de2863f24f77912869e4c16f",
+          "raw_point_support_fraction": 0.06171022728085518,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 0.00047168254968710244,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.873989999294281
+        }
+      ]
+    },
+    "Threshold_Textured_Damask_Bath_Towel_Pink": {
+      "split": "validation",
+      "texture_tags": [
+        "local_graphics_or_marks",
+        "regular_weave_or_stripes"
+      ],
+      "geometry_tags": [
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Textured_Damask_Bath_Towel_Pink_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "7629fcb924a803e19e0a136e4c229ef1dc64d060eba082b20029cec4599fcc07"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Textured_Damask_Bath_Towel_Pink_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "8c89a3f462bc11d544afd42f802cf3444bfa609983b43942b1c3d57559a8c011"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Textured_Damask_Bath_Towel_Pink_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "efa6534a90dd5becd6e369eeadca100ea1411bb6b2871b3b0bb7b1f991abc2b5"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Threshold_Textured_Damask_Bath_Towel_Pink_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "9d728646eccf6427ca421ef6d86262ba96afa5566a3f37ef13578b57cb811034"
+        }
+      ],
+      "display_name": "Pink towel",
+      "views": [
+        {
+          "view": 0,
+          "detail_box": [
+            672,
+            579,
+            864,
+            771
+          ],
+          "foreground_box": [
+            224,
+            67,
+            891,
+            930
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Textured_Damask_Bath_Towel_Pink/geometry_cache/view_000.pt",
+          "geometry_sha256": "01465b9470091a5c6d694b6a282380388a5985441eabff8636d5f2fd13c3dbfa",
+          "raw_point_support_fraction": 0.045338135212659836,
+          "no_source_fraction": 6.08320624451153e-06,
+          "one_or_fewer_source_fraction": 0.0007695255917496979,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Threshold_Textured_Damask_Bath_Towel_Pink/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.8557337522506714
+        },
+        {
+          "view": 4,
+          "detail_box": [
+            404,
+            638,
+            596,
+            830
+          ],
+          "foreground_box": [
+            116,
+            78,
+            784,
+            941
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Textured_Damask_Bath_Towel_Pink/geometry_cache/view_004.pt",
+          "geometry_sha256": "a0a71c26ad6def466c0e4f834427607be05315f909228da4079689d039a86309",
+          "raw_point_support_fraction": 0.045740336179733276,
+          "no_source_fraction": 5.889819021831499e-06,
+          "one_or_fewer_source_fraction": 0.0006390453781932592,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Threshold_Textured_Damask_Bath_Towel_Pink/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.827772855758667
+        },
+        {
+          "view": 9,
+          "detail_box": [
+            325,
+            481,
+            517,
+            673
+          ],
+          "foreground_box": [
+            53,
+            369,
+            969,
+            741
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Textured_Damask_Bath_Towel_Pink/geometry_cache/view_009.pt",
+          "geometry_sha256": "3879cf9adadca9e5bbac11994fa2719f4ac7c7b47a9b3c7e606b1aad976639c5",
+          "raw_point_support_fraction": 0.05288451910018921,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 7.910923159215599e-05,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Threshold_Textured_Damask_Bath_Towel_Pink/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.7603741884231567
+        },
+        {
+          "view": 14,
+          "detail_box": [
+            625,
+            620,
+            817,
+            812
+          ],
+          "foreground_box": [
+            129,
+            124,
+            849,
+            907
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Textured_Damask_Bath_Towel_Pink/geometry_cache/view_014.pt",
+          "geometry_sha256": "cbb0d6f511f822a8358fee70731c4db449a02e050153d3df7247a91d999e7864",
+          "raw_point_support_fraction": 0.0306573286652565,
+          "no_source_fraction": 0.0,
+          "one_or_fewer_source_fraction": 0.0003588180697988719,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Threshold_Textured_Damask_Bath_Towel_Pink/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9373127818107605
+        },
+        {
+          "view": 2,
+          "detail_box": [
+            228,
+            684,
+            420,
+            876
+          ],
+          "foreground_box": [
+            116,
+            92,
+            806,
+            959
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Textured_Damask_Bath_Towel_Pink/geometry_cache/view_002.pt",
+          "geometry_sha256": "a7991a4ba1e81a0e5e36ae9e76b6a70455ade418268dd3112142dd2a9ada3de1",
+          "raw_point_support_fraction": 0.042068757116794586,
+          "no_source_fraction": 1.16477485789801e-05,
+          "one_or_fewer_source_fraction": 0.0011968062026426196,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Threshold_Textured_Damask_Bath_Towel_Pink/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.894943118095398
+        },
+        {
+          "view": 5,
+          "detail_box": [
+            312,
+            682,
+            504,
+            874
+          ],
+          "foreground_box": [
+            232,
+            74,
+            904,
+            933
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Threshold_Textured_Damask_Bath_Towel_Pink/geometry_cache/view_005.pt",
+          "geometry_sha256": "d7fe918fade38529e0b9cfacd16226b37254439dc640b8b94b43ab94fc03884f",
+          "raw_point_support_fraction": 0.045487988740205765,
+          "no_source_fraction": 0.00011524175351951271,
+          "one_or_fewer_source_fraction": 0.0032917773351073265,
+          "roi_provenance": "preserved_old_pilot_input_selected_roi",
+          "old_roi_qa": "output/12_surface_detail_v1/shared_pilot_v1/point/Threshold_Textured_Damask_Bath_Towel_Pink/external_render_qa/qa.json",
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.8083174824714661
+        }
+      ]
+    },
+    "TriStar_Products_PPC_Power_Pressure_Cooker_XL_in_Black": {
+      "split": "validation",
+      "texture_tags": [
+        "local_graphics_or_marks",
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TriStar_Products_PPC_Power_Pressure_Cooker_XL_in_Black_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "50e5a05c58153ad77fae930f4e2c7ed53898d3309eb35966c58fa568bae03b12"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TriStar_Products_PPC_Power_Pressure_Cooker_XL_in_Black_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "4678e964355479c6f766552bc9da1012194a41187a8adec67afc09f909a5bb17"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TriStar_Products_PPC_Power_Pressure_Cooker_XL_in_Black_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "dcf1a0bc8ea1916448e2ec0cfd8796bf15c40768b87f2e1a75d403b09c860c04"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/TriStar_Products_PPC_Power_Pressure_Cooker_XL_in_Black_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "8f021216b2e33485c95c0885d84b2856dc0e33ffc5a891fdcd6581d28a696b9c"
+        }
+      ],
+      "display_name": "Pressure cooker",
+      "views": [
+        {
+          "view": 0,
+          "detail_box": [
+            359,
+            643,
+            551,
+            835
+          ],
+          "foreground_box": [
+            39,
+            35,
+            918,
+            859
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/TriStar_Products_PPC_Power_Pressure_Cooker_XL_in_Black/geometry_cache/view_000.pt",
+          "geometry_sha256": "cc801f307d924020d977290f68b59a0f45a1713197b84467932f8560f1b46602",
+          "raw_point_support_fraction": 0.023605836555361748,
+          "no_source_fraction": 2.144620339095127e-05,
+          "one_or_fewer_source_fraction": 0.020946506410837173,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9258797764778137
+        },
+        {
+          "view": 4,
+          "detail_box": [
+            662,
+            511,
+            854,
+            703
+          ],
+          "foreground_box": [
+            70,
+            127,
+            883,
+            898
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/TriStar_Products_PPC_Power_Pressure_Cooker_XL_in_Black/geometry_cache/view_004.pt",
+          "geometry_sha256": "f720b583b35958a186ce97dfe8a022284f34fc7442ec1fcc75b8eb6601ce2e96",
+          "raw_point_support_fraction": 0.02658015675842762,
+          "no_source_fraction": 0.0005722083733417094,
+          "one_or_fewer_source_fraction": 0.03397577255964279,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.8877681493759155
+        },
+        {
+          "view": 9,
+          "detail_box": [
+            635,
+            492,
+            827,
+            684
+          ],
+          "foreground_box": [
+            107,
+            124,
+            849,
+            981
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/TriStar_Products_PPC_Power_Pressure_Cooker_XL_in_Black/geometry_cache/view_009.pt",
+          "geometry_sha256": "21ad6e30b035965e91ec86b0d4b9ae71c56562a4179c4a79b483d181f1f3aae1",
+          "raw_point_support_fraction": 0.02376963011920452,
+          "no_source_fraction": 0.00031935732113197446,
+          "one_or_fewer_source_fraction": 0.013583931140601635,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.8753944039344788
+        },
+        {
+          "view": 14,
+          "detail_box": [
+            218,
+            610,
+            410,
+            802
+          ],
+          "foreground_box": [
+            138,
+            98,
+            988,
+            899
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/TriStar_Products_PPC_Power_Pressure_Cooker_XL_in_Black/geometry_cache/view_014.pt",
+          "geometry_sha256": "5e76c06bdea253fe88b8f038a2302737eb52df7143a2a0377ae3e313e7dc7505",
+          "raw_point_support_fraction": 0.018124662339687347,
+          "no_source_fraction": 1.2352109479252249e-05,
+          "one_or_fewer_source_fraction": 0.013692312873899937,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9223649501800537
+        },
+        {
+          "view": 2,
+          "detail_box": [
+            313,
+            696,
+            505,
+            888
+          ],
+          "foreground_box": [
+            105,
+            152,
+            993,
+            969
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/TriStar_Products_PPC_Power_Pressure_Cooker_XL_in_Black/geometry_cache/view_002.pt",
+          "geometry_sha256": "977d268ff9e3257ff7c97512b361cd744a035afbf897d4cbb7d6bf31924ec7f0",
+          "raw_point_support_fraction": 0.023730702698230743,
+          "no_source_fraction": 0.0013061035424470901,
+          "one_or_fewer_source_fraction": 0.009801034815609455,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.9241387248039246
+        },
+        {
+          "view": 5,
+          "detail_box": [
+            491,
+            650,
+            683,
+            842
+          ],
+          "foreground_box": [
+            107,
+            90,
+            958,
+            886
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/TriStar_Products_PPC_Power_Pressure_Cooker_XL_in_Black/geometry_cache/view_005.pt",
+          "geometry_sha256": "c80996107983254f0736ec9a106e26f324b2d6a0f17c0975b6933f6253a9a027",
+          "raw_point_support_fraction": 0.025485781952738762,
+          "no_source_fraction": 0.0006237856578081846,
+          "one_or_fewer_source_fraction": 0.024488618597388268,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.8451446294784546
+        }
+      ]
+    },
+    "Ubisoft_RockSmith_Real_Tone_Cable_Xbox_360": {
+      "split": "validation",
+      "texture_tags": [
+        "smooth_low_texture"
+      ],
+      "geometry_tags": [
+        "concavity_parts_or_occlusion",
+        "thin_or_sheet_like"
+      ],
+      "source_review_views": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "annotation_scope": "Visible input appearance and geometry; labels are not outcomes or formal text-recognition classes",
+      "source_evidence": [
+        {
+          "view": 0,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Ubisoft_RockSmith_Real_Tone_Cable_Xbox_360_195_pa_gather_conflict_anchor/others/0_inpainted.png",
+          "exists": true,
+          "sha256": "1553a8740b1979fa4c08925116ccfcca00197a53f9f87ced17d1f80f8d82aee6"
+        },
+        {
+          "view": 2,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Ubisoft_RockSmith_Real_Tone_Cable_Xbox_360_195_pa_gather_conflict_anchor/others/2_inpainted.png",
+          "exists": true,
+          "sha256": "cabb79cc4624cba7b2c42a98674fb2de9f3ede78823615ddbf9baf56f7e5c2b4"
+        },
+        {
+          "view": 4,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Ubisoft_RockSmith_Real_Tone_Cable_Xbox_360_195_pa_gather_conflict_anchor/others/4_inpainted.png",
+          "exists": true,
+          "sha256": "2fb1cb0f9768c8997e79e34f25628fdf22e238d297d5d8d9e742d8499fb8a8b7"
+        },
+        {
+          "view": 6,
+          "path": "output/10_大狠劲视觉补图/195_PAGather/conflict_anchor/recon/Ubisoft_RockSmith_Real_Tone_Cable_Xbox_360_195_pa_gather_conflict_anchor/others/6_inpainted.png",
+          "exists": true,
+          "sha256": "d92ff164f1573ea5f75b0611bc31c05ea5fbd17ede834e871820ff862687bd14"
+        }
+      ],
+      "display_name": "Cable",
+      "views": [
+        {
+          "view": 0,
+          "detail_box": [
+            280,
+            636,
+            472,
+            828
+          ],
+          "foreground_box": [
+            232,
+            220,
+            841,
+            851
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Ubisoft_RockSmith_Real_Tone_Cable_Xbox_360/geometry_cache/view_000.pt",
+          "geometry_sha256": "1610161a16bbd061dfefdaf6cba4c242e2dbfa732f25c45e0b1b7aa332655aa5",
+          "raw_point_support_fraction": 0.0902496948838234,
+          "no_source_fraction": 6.41889710095711e-05,
+          "one_or_fewer_source_fraction": 0.007265024818480015,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.6655637621879578
+        },
+        {
+          "view": 4,
+          "detail_box": [
+            538,
+            562,
+            730,
+            754
+          ],
+          "foreground_box": [
+            170,
+            258,
+            780,
+            862
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Ubisoft_RockSmith_Real_Tone_Cable_Xbox_360/geometry_cache/view_004.pt",
+          "geometry_sha256": "c5432cd001da021ed2ca6d820ba6bb3210984af95cbde571a1a015491d74051a",
+          "raw_point_support_fraction": 0.10124294459819794,
+          "no_source_fraction": 8.800790965324268e-05,
+          "one_or_fewer_source_fraction": 0.004041593987494707,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.6572836637496948
+        },
+        {
+          "view": 9,
+          "detail_box": [
+            657,
+            456,
+            849,
+            648
+          ],
+          "foreground_box": [
+            129,
+            392,
+            926,
+            728
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Ubisoft_RockSmith_Real_Tone_Cable_Xbox_360/geometry_cache/view_009.pt",
+          "geometry_sha256": "2fb928d690ee3131127fc7352cb6aba89394dd031a764e2613bb46b9051c11cb",
+          "raw_point_support_fraction": 0.08075173944234848,
+          "no_source_fraction": 3.8869671698194e-05,
+          "one_or_fewer_source_fraction": 0.008719762787222862,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.6977559328079224
+        },
+        {
+          "view": 14,
+          "detail_box": [
+            501,
+            227,
+            693,
+            419
+          ],
+          "foreground_box": [
+            133,
+            195,
+            848,
+            828
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Ubisoft_RockSmith_Real_Tone_Cable_Xbox_360/geometry_cache/view_014.pt",
+          "geometry_sha256": "6ade4a7a2e7b7dcf86e323e174de0946c7f67a0951005e3d94fa4ca570a70274",
+          "raw_point_support_fraction": 0.08341781795024872,
+          "no_source_fraction": 0.00018884052406065166,
+          "one_or_fewer_source_fraction": 0.005918659269809723,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.7250630855560303
+        },
+        {
+          "view": 2,
+          "detail_box": [
+            236,
+            659,
+            428,
+            851
+          ],
+          "foreground_box": [
+            204,
+            227,
+            777,
+            879
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Ubisoft_RockSmith_Real_Tone_Cable_Xbox_360/geometry_cache/view_002.pt",
+          "geometry_sha256": "eba7f9d733e89a592e1b39f532ad659f267dcf11574d9fde497b50b7be41ae8c",
+          "raw_point_support_fraction": 0.09177371859550476,
+          "no_source_fraction": 6.469979416579008e-05,
+          "one_or_fewer_source_fraction": 0.0043995860032737255,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.658643901348114
+        },
+        {
+          "view": 5,
+          "detail_box": [
+            649,
+            241,
+            841,
+            433
+          ],
+          "foreground_box": [
+            265,
+            209,
+            865,
+            819
+          ],
+          "geometry_cache": "datasets/surface_detail_v1_broad_v1/Ubisoft_RockSmith_Real_Tone_Cable_Xbox_360/geometry_cache/view_005.pt",
+          "geometry_sha256": "70e307eaa8f6fb1b5d945d03294c9243ea4b333830cba16235f1ec63b25bbf3d",
+          "raw_point_support_fraction": 0.0901484340429306,
+          "no_source_fraction": 7.47070589568466e-05,
+          "one_or_fewer_source_fraction": 0.014740278013050556,
+          "roi_provenance": "195_cached_input_finite_difference_energy",
+          "old_roi_qa": null,
+          "metric_eligible": true,
+          "reliable_foreground_fraction": 0.6587381362915039
+        }
+      ]
+    }
+  },
+  "numeric_comparison": {
+    "lower_is_better": [
+      "lpips",
+      "mae",
+      "point_mae"
+    ],
+    "higher_is_better": [
+      "psnr"
+    ],
+    "tie_absolute_epsilon": {
+      "lpips": 0.0001,
+      "mae": 1e-05,
+      "point_mae": 1e-05,
+      "psnr": 0.001
+    },
+    "definition": "Against each reference independently: difference within epsilon is numeric tie; otherwise sign determines win/loss. Fixed engineering tolerances, not perceptual thresholds or estimated LPIPS noise.",
+    "major_regression_alert": {
+      "lpips": {
+        "absolute": 0.005,
+        "relative": 0.1
+      },
+      "mae": {
+        "absolute": 0.002,
+        "relative": 0.1
+      },
+      "point_mae": {
+        "absolute": 0.002,
+        "relative": 0.1
+      }
+    },
+    "major_regression_definition": "Alert if candidate minus reference exceeds max(absolute, relative*reference); triggers review, not a validated visibility/significance criterion."
+  },
+  "grouping": "Multi-label groups report object counts; macro is objects averaged once, never an average of overlapping group means. No outcome-based regrouping.",
+  "aggregation": "All six views displayed. Only input-QA-accepted view metrics averaged within object, then objects equally weighted (Spritz views 4 and 5 excluded from primary metrics, retained diagnostically). All9 and old4 separately; missing or failed object blocks complete9 aggregates and candidate selection.",
+  "seed_policy": {
+    "screening": 20260906,
+    "confirmation": [
+      20260906,
+      20260907,
+      20260908
+    ],
+    "pooling": "Each seed independently; cross-seed mean/stdev after complete matched comparisons. Cameras are not independent samples."
+  },
+  "selection": {
+    "screening_step": 33000,
+    "extend_baseline": "M0",
+    "candidate_count": 2,
+    "rank": [
+      "all9_object_macro_lpips",
+      "all9_object_macro_mae",
+      "all9_object_macro_point_mae",
+      "parameters"
+    ],
+    "exact_final_tie": "MQ before MB before MQB; deterministic resource allocation only",
+    "requires_all_four_complete": true
+  },
+  "visual_review": {
+    "reference": "195 and matched-step M0 separately",
+    "fixed_view_order": [
+      0,
+      4,
+      9,
+      14,
+      2,
+      5
+    ],
+    "all_objects_required": true,
+    "randomize_left_right_seed": 20260906,
+    "questions": [
+      "Which looks clearer and more natural?",
+      "Which better preserves reference color, pattern and object identity?"
+    ],
+    "answers": [
+      "left",
+      "tie",
+      "right"
+    ],
+    "review_status": "Not performed by this protocol; no preferences fabricated",
+    "reject_sharpness_as_fidelity": true,
+    "uncertainty_unit": "object and reviewer, not image/frame"
+  },
+  "standard_obj": {
+    "directory": "viewer_models",
+    "uv_convention": "standard_obj_v_up",
+    "legacy_renderer_is_not_standard_import_validation": true,
+    "independent_importer": "Blender; CloudCompare GUI not executed locally"
+  },
+  "turntable": {
+    "frames": 24,
+    "azimuth_degrees": [
+      0,
+      15,
+      30,
+      45,
+      60,
+      75,
+      90,
+      105,
+      120,
+      135,
+      150,
+      165,
+      180,
+      195,
+      210,
+      225,
+      240,
+      255,
+      270,
+      285,
+      300,
+      315,
+      330,
+      345
+    ],
+    "elevation_degrees": 25,
+    "radius": 3.0,
+    "orthographic_scale": 1.6,
+    "resolution": [
+      512,
+      512
+    ],
+    "fps": 6,
+    "material": "unlit imported texture",
+    "normalization": "none; methods share object coordinates",
+    "note": "A six-camera slideshow is not a turntable; require actual standard OBJ renders on this trajectory."
+  },
+  "eligibility_protocol": "Frozen from input-cache QA before any new architecture output; 52/54 views accepted. All nine objects retained."
+}
