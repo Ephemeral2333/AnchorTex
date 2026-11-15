@@ -1,3 +1,7 @@
+from pathlib import Path as _Path
+import sys as _sys
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
+
 # taken from the following link with a few modifications:
 # https://github.com/NVIDIAGameWorks/kaolin/blob/6fdb91394f6ef0c991da7c845918fb26832c5991/examples/recipes/preprocess/fast_mesh_sampling.py
 
@@ -8,11 +12,7 @@ sys.path.append(".")
 import os
 import numpy as np
 from plyfile import PlyData, PlyElement
-try:
-    from utils.vtk_basic import vis_actors_vtk, get_colorful_pc_actor_vtk
-except ModuleNotFoundError:
-    vis_actors_vtk = None
-    get_colorful_pc_actor_vtk = None
+from utils.vtk_basic import vis_actors_vtk, get_colorful_pc_actor_vtk
 import traceback
 from utils.logger_util import get_logger
 import platform
@@ -80,6 +80,11 @@ def preprocessing_transform(inputs,face_visibility=None):
                                   (0, 0, 0, 1))  # mod 1; *2-1, oposite ::1 should be applied after sampling points
 
     face_uvs_idx = mesh.face_uvs_idx
+    materials = [
+        m['map_Kd'].permute(2, 0, 1).unsqueeze(0).float() / 255. if 'map_Kd' in m else
+        m['Kd'].reshape(1, 3, 1, 1)
+        for m in mesh.materials
+    ]
     if hasattr(mesh, 'material_assignments'):
         face_material_idx = mesh.material_assignments.long()
     else:
@@ -96,16 +101,6 @@ def preprocessing_transform(inputs,face_visibility=None):
             materials_order[:, 0],
             num_consecutive_materials
         ).squeeze(-1)
-
-    DEBUG = False
-    if DEBUG:
-        for i,m in enumerate(mesh.materials):
-            print(m)
-    materials = [
-        m['map_Kd'].permute(2, 0, 1).unsqueeze(0).float() / 255. if 'map_Kd' in m else
-        m['Kd'].reshape(1, 3, 1, 1)
-        for m in mesh.materials
-    ]
     mask = face_uvs_idx == -1
     face_uvs_idx[mask] = 0
     face_uvs = kal.ops.mesh.index_vertices_by_faces(
@@ -166,7 +161,7 @@ class SamplePointsTransform(object):
 
         uvs = feature_uvs
         uvs = (uvs % 1) * 2 - 1
-        uvs[:, 1] = -uvs[:, 1]
+        # Kaolin 0.18 already converts OBJ v to image coordinates.
         for i, material in enumerate(inputs['materials']):
             mask = point_materials_idx == i
             point_color = torch.nn.functional.grid_sample(

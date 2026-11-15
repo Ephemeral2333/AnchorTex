@@ -1,3 +1,7 @@
+from pathlib import Path as _Path
+import sys as _sys
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
+
 import sys
 sys.path.append('..')
 sys.path.append('.')
@@ -327,19 +331,16 @@ def check_black_points():
         equal_rows = torch.all(torch.eq(colors, zeros_tensor), dim=1)
 
 
-def eval(dataset_name,pred_root_path, gt_root_path=None):
+def eval(dataset_name,pred_root_path):
     cls_id = os.listdir(pred_root_path)[0]
-    if gt_root_path is None:
-        if dataset_name == 'shapenet_core_v2':
+    if dataset_name == 'shapenet_core_v2':
 
-            gt_root_path = 'datasets/shapenet_core_v2/rendered_imgs'
+        gt_root_path = 'datasets/shapenet_core_v2/rendered_imgs'
 
-        elif dataset_name == 'google_scanned_objects':
-            gt_root_path = 'datasets/google_scanned_objects/rendered_imgs'
-        elif dataset_name == 'omniobject3d':
-            gt_root_path = 'datasets/omniobject3d/rendered_imgs'
-        else:
-            raise ValueError(f"Unknown dataset_name: {dataset_name}")
+    elif dataset_name == 'google_scanned_objects':
+        gt_root_path = 'datasets/google_scanned_objects/rendered_imgs'
+    elif dataset_name == 'omniobject3d':
+        gt_root_path = 'datasets/omniobject3d/rendered_imgs'
 
     print('pred_root_path', pred_root_path)
     print('gt_root_path', gt_root_path)
@@ -378,13 +379,12 @@ def main():
     parser = argparse.ArgumentParser("run evaluation")
     parser.add_argument("--pred_root_path", type=str, default='', help="")
     parser.add_argument("--dataset_name", type=str, default='', help="") # shapenet_core_v2,google_scanned_objects,omniobject3d
-    parser.add_argument("--gt_root_path", type=str, default=None, help="Override default rendered GT root.")
     args = parser.parse_args()
     pred_root_path = args.pred_root_path
     dataset_name = args.dataset_name
 
     cls_id = os.listdir(pred_root_path)[0]
-    eval(dataset_name,pred_root_path,args.gt_root_path)
+    eval(dataset_name,pred_root_path)
 
   
 

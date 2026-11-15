@@ -1,7 +1,6 @@
 import os
 
 import torch
-import torch.nn.functional as F
 import numpy as np
 import cv2
 import math
@@ -204,9 +203,7 @@ def unproject(inpainted_images,vertices,f_normals,
               cams,cam_res,base_dirs,
               gb_pos,mask,per_atlas_pixel_face_id,
               uv_centers,uv_scales,padding,inpaint_scale_factors,
-              mesh_normalized_depths,edge_dilate_kernels,save_img_path,complete_unseen_by_projection=False,
-              fusion_mode="pixel_best", sample_mode="nearest",
-              agreement_temperature=0.15, agreement_sigma=0.08):
+              mesh_normalized_depths,edge_dilate_kernels,save_img_path,complete_unseen_by_projection=False):
     with torch.no_grad():
         '''
         uvs:                per mesh vertex uv:                     [vert_num, 2]
@@ -362,31 +359,7 @@ def unproject(inpainted_images,vertices,f_normals,
         # now choose the ones with best normal similarity
         per_point_per_view_weight = torch.softmax(similarity_between_point_normal_and_view_dir,1) # [pointnum, view_num]
         per_point_per_view_weight[~candidate_per_point_per_view_mask] = -100
-        pixel_best_view_ids = torch.argmax(per_point_per_view_weight, dim=1)
-        point_view_ids = pixel_best_view_ids
-
-        if fusion_mode == "face_best":
-            per_point_face_id = per_atlas_pixel_face_id[per_pixel_mask].long()
-            face_num = f_normals.shape[0]
-            face_view_counts = torch.zeros((face_num, view_num), device=device)
-            for view_i in range(view_num):
-                face_view_counts[:, view_i].scatter_add_(
-                    0,
-                    per_point_face_id.clamp_min(0),
-                    candidate_per_point_per_view_mask[:, view_i].float(),
-                )
-            face_view_scores = f_normals @ base_dirs.t()
-            face_view_scores[face_view_counts <= 0] = -100
-            face_best_view_ids = torch.argmax(face_view_scores, dim=1)
-            point_view_ids = face_best_view_ids[per_point_face_id.clamp_min(0)]
-            point_has_face_view = candidate_per_point_per_view_mask[
-                torch.arange(point_num, device=device), point_view_ids.clamp_min(0)
-            ]
-            point_view_ids[~point_has_face_view] = pixel_best_view_ids[~point_has_face_view]
-        elif fusion_mode != "pixel_best":
-            if fusion_mode != "agreement_weighted":
-                raise ValueError(f"Unknown surface fusion_mode={fusion_mode!r}")
-
+        point_view_ids = torch.argmax(per_point_per_view_weight, dim=1)
         import kiui
         kiui.lo(point_view_ids)
         print(point_view_ids)
@@ -401,81 +374,30 @@ def unproject(inpainted_images,vertices,f_normals,
 
 
 
-        if fusion_mode == "agreement_weighted":
-            sampled_colors = []
-            for i in range(len(cams)):
-                view_img_CHW = torch.flip(inpainted_images[i], [1]) # flip upside down
-                uv = per_view_per_point_uvs[i].float().clamp(0, 1)
-                grid = (uv * 2.0 - 1.0).view(1, -1, 1, 2)
-                sampled = F.grid_sample(
-                    view_img_CHW.unsqueeze(0),
-                    grid,
-                    mode="bilinear",
-                    padding_mode="border",
-                    align_corners=False,
-                )[0, :, :, 0].t()
-                sampled_colors.append(sampled)
+        # paint each pixel in the atlas by the query color in each view img
+        for i in range(len(cams)):
+            # print(i,'start')
+            point_this_view_mask = point_view_ids == i
 
-            sampled_colors = torch.stack(sampled_colors, dim=1)  # [point, view, 3]
-            candidate_mask = candidate_per_point_per_view_mask.bool()
-            scores = similarity_between_point_normal_and_view_dir / max(float(agreement_temperature), 1e-6)
-            scores = scores.masked_fill(~candidate_mask, -1e4)
-            normal_weights = torch.softmax(scores, dim=1) * candidate_mask.float()
-            normal_weights = normal_weights / normal_weights.sum(dim=1, keepdim=True).clamp_min(1e-8)
-            normal_mean = (sampled_colors * normal_weights.unsqueeze(-1)).sum(dim=1)
-            disagreement = (sampled_colors - normal_mean.unsqueeze(1)).abs().mean(dim=2)
-            agreement_weights = torch.exp(-disagreement / max(float(agreement_sigma), 1e-6))
-            weights = normal_weights * agreement_weights * candidate_mask.float()
-            weights_sum = weights.sum(dim=1, keepdim=True)
-            fused_colors = (sampled_colors * (weights / weights_sum.clamp_min(1e-8)).unsqueeze(-1)).sum(dim=1)
-
-            valid_points = (point_view_ids >= 0) & (weights_sum.squeeze(1) > 1e-8)
-            atlas_img_HW3[points_atlas_pixel_coord[valid_points][:, 0],
-                        points_atlas_pixel_coord[valid_points][:, 1]] = fused_colors[valid_points]
-            per_pixel_view_id[points_atlas_pixel_coord[valid_points][:, 0],
-                        points_atlas_pixel_coord[valid_points][:, 1]] = pixel_best_view_ids[valid_points]
-            atlas_painted_mask[points_atlas_pixel_coord[valid_points][:, 0],
-                        points_atlas_pixel_coord[valid_points][:, 1]] = True
-        else:
-            # paint each pixel in the atlas by the query color in each view img
-            for i in range(len(cams)):
-                # print(i,'start')
-                point_this_view_mask = point_view_ids == i
-
-                view_img_CHW = torch.flip(inpainted_images[i], [1]) # flip upside down
-                view_img_HW3 = view_img_CHW.permute(1,2,0) # HWC
+            view_img_HW3 = inpainted_images[i]
+            view_img_HW3 = torch.flip(view_img_HW3,[1]) # flip upside down
+            view_img_HW3 = view_img_HW3.permute(1,2,0) # HWC
             # import kiui
             # kiui.lo(view_img_HW3)
             # kiui.lo(atlas_img_HW3)
             # kiui.lo(points_atlas_pixel_coord)
             # kiui.lo(point_this_view_mask)
             # kiui.lo(per_view_per_point_pixel)
-                if sample_mode == "bilinear":
-                    uv = per_view_per_point_uvs[i][point_this_view_mask].float().clamp(0, 1)
-                    grid = (uv * 2.0 - 1.0).view(1, -1, 1, 2)
-                    sampled = F.grid_sample(
-                        view_img_CHW.unsqueeze(0),
-                        grid,
-                        mode="bilinear",
-                        padding_mode="border",
-                        align_corners=False,
-                    )[0, :, :, 0].t()
-                elif sample_mode == "nearest":
-                    sampled = view_img_HW3[
-                        per_view_per_point_pixel[i][point_this_view_mask][:,0],
-                        per_view_per_point_pixel[i][point_this_view_mask][:,1],
-                    ]
-                else:
-                    raise ValueError(f"Unknown surface sample_mode={sample_mode!r}")
+            atlas_img_HW3[points_atlas_pixel_coord[point_this_view_mask][:, 0],
+                        points_atlas_pixel_coord[point_this_view_mask][:, 1]] = \
+                view_img_HW3[per_view_per_point_pixel[i][point_this_view_mask][:,0],
+                            per_view_per_point_pixel[i][point_this_view_mask][:,1]]
 
-                atlas_img_HW3[points_atlas_pixel_coord[point_this_view_mask][:, 0],
-                            points_atlas_pixel_coord[point_this_view_mask][:, 1]] = sampled
+            per_pixel_view_id[points_atlas_pixel_coord[point_this_view_mask][:, 0],
+                        points_atlas_pixel_coord[point_this_view_mask][:, 1]] = i
 
-                per_pixel_view_id[points_atlas_pixel_coord[point_this_view_mask][:, 0],
-                            points_atlas_pixel_coord[point_this_view_mask][:, 1]] = i
-
-                atlas_painted_mask[points_atlas_pixel_coord[point_this_view_mask][:, 0],
-                            points_atlas_pixel_coord[point_this_view_mask][:, 1]] = True
+            atlas_painted_mask[points_atlas_pixel_coord[point_this_view_mask][:, 0],
+                        points_atlas_pixel_coord[point_this_view_mask][:, 1]] = True
             # print(i,'safely done')
             ################
             # # save single_view_atlas_imgs
@@ -580,3 +502,5 @@ def dilate_atlas(atlas_img,mask):
     # img = img.clip(0, 255) #.astype(np.uint8)
     # atlas_img = torch.tensor(img/255.0).to(device).float()
     return atlas_img
+
+

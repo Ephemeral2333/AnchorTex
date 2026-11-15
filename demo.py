@@ -8,7 +8,6 @@ from tqdm import tqdm
 from baselines.spr import recon_one_shape_SPR
 sys.path.append('models/POCO')
 import shutil
-import numpy as np
 import torch
 device = torch.device('cuda')
 import kaolin as kal
@@ -24,129 +23,15 @@ import yaml
 from pointdreamer.ours_utils import *
 from pointdreamer.unproject import unproject,dilate_atlas,paint_invisible_areas_by_optimize,paint_invisible_areas_by_neighbors
 from utils.other_utils import read_ply_xyzrgb,save_colored_pc_ply
-from utils.camera_utils import create_cameras, create_cameras_from_eyes, get_cam_Ks_RTs_from_locations
-from utils.utils_2d import save_CHW_RGBA_img, save_CHW_RGB_img, dilate_foreground
+from utils.camera_utils import create_cameras
+from utils.utils_2d import save_CHW_RGBA_img,dilate_foreground
 from models.POCO.generate_1 import POCO_get_geo,create_POCO_network,POCO_config
 import time
 
 import argparse
 import kiui
-import PIL.Image
 print('finish import')
 kiui.seed_everything(42)
-
-
-def sd_refine_inpainted_views(inpainted_images, hard_mask0s, sd_cfg, save_img_path,
-                               depth_maps=None):
-    """Apply Stable Diffusion / FLUX.1 Fill (optionally ControlNet depth) inpainting
-    on each DDNM-inpainted view.
-
-    Args:
-        inpainted_images: [V, 3, H, W] float tensor in [0, 1]
-        hard_mask0s:      [V, 3, H, W] foreground mask
-        sd_cfg:           Munch / dict – keys: model_id, strength, size, steps,
-                          guidance_scale, prompt, negative_prompt.
-                          Optional extra keys:
-                            use_flux_fill (bool) – use FLUX.1 Fill instead of SD
-                            use_controlnet_depth (bool)
-                            depth_model_id (str)
-                            control_scale (float)
-        save_img_path:    directory where {i}_sd_refined.png will be saved
-        depth_maps:       optional [V, H, W] float tensor in [0, 1] – per-view
-                          normalized depth maps for ControlNet guidance
-
-    Returns:
-        refined: [V, 3, H, W] float tensor in [0, 1]
-    """
-    import numpy as np
-    from PIL import Image
-
-    model_id        = sd_cfg.get('model_id', 'runwayml/stable-diffusion-inpainting')
-    strength        = float(sd_cfg.get('strength', 0.15))
-    size            = int(sd_cfg.get('size', 512))
-    steps           = int(sd_cfg.get('steps', 35))
-    guidance_scale  = float(sd_cfg.get('guidance_scale', 7.5))
-    prompt          = sd_cfg.get('prompt', '')
-    neg_prompt      = sd_cfg.get('negative_prompt', 'blurry, distorted, cartoon')
-    use_cn_depth    = bool(sd_cfg.get('use_controlnet_depth', False))
-    depth_model_id  = sd_cfg.get('depth_model_id', 'lllyasviel/control_v11f1p_sd15_depth')
-    ctrl_scale      = float(sd_cfg.get('control_scale', 0.7))
-
-    V, _, H, W = inpainted_images.shape
-    refined = inpainted_images.clone()
-
-    dtype = torch.float16
-
-    if use_cn_depth and depth_maps is not None:
-        from diffusers import ControlNetModel, StableDiffusionControlNetInpaintPipeline
-        print(f'[SD+ControlNet depth refine] loading {depth_model_id} …')
-        controlnet = ControlNetModel.from_pretrained(depth_model_id, torch_dtype=dtype)
-        pipe = StableDiffusionControlNetInpaintPipeline.from_pretrained(
-            model_id, controlnet=controlnet, torch_dtype=dtype,
-            safety_checker=None, requires_safety_checker=False,
-        ).to('cuda')
-    else:
-        from diffusers import AutoPipelineForInpainting
-        print(f'[SD refine] loading {model_id} …')
-        pipe = AutoPipelineForInpainting.from_pretrained(
-            model_id, torch_dtype=dtype, use_safetensors=False,
-        ).to('cuda')
-        use_cn_depth = False
-
-    if hasattr(pipe, 'enable_attention_slicing'):
-        pipe.enable_attention_slicing()
-
-    for i in range(V):
-        img_np  = inpainted_images[i].permute(1, 2, 0).cpu().float().numpy()
-        mask_np = hard_mask0s[i, 0].cpu().float().numpy()
-
-        init_pil = Image.fromarray(
-            (img_np * 255).clip(0, 255).astype(np.uint8)
-        ).resize((size, size), Image.BICUBIC)
-        mask_pil = Image.fromarray(
-            (mask_np * 255).clip(0, 255).astype(np.uint8), mode='L'
-        ).resize((size, size), Image.NEAREST)
-
-        gen = torch.Generator(device='cuda').manual_seed(1234 + i)
-
-        if use_cn_depth:
-            d_np = depth_maps[i].cpu().float().numpy()
-            depth_rgb = np.stack([d_np, d_np, d_np], axis=-1)
-            depth_pil = Image.fromarray(
-                (depth_rgb * 255).clip(0, 255).astype(np.uint8)
-            ).resize((size, size), Image.BICUBIC)
-            out = pipe(
-                prompt=prompt, negative_prompt=neg_prompt,
-                image=init_pil, mask_image=mask_pil,
-                control_image=depth_pil,
-                strength=strength,
-                num_inference_steps=steps, guidance_scale=guidance_scale,
-                controlnet_conditioning_scale=ctrl_scale,
-                generator=gen,
-            ).images[0]
-        else:
-            out = pipe(
-                prompt=prompt, negative_prompt=neg_prompt,
-                image=init_pil, mask_image=mask_pil,
-                num_inference_steps=steps, guidance_scale=guidance_scale,
-                strength=strength, generator=gen,
-            ).images[0]
-
-        out_small = out.resize((W, H), Image.BICUBIC)
-        out_t = torch.from_numpy(
-            np.array(out_small).astype(np.float32) / 255.0
-        ).permute(2, 0, 1).to(inpainted_images.device)
-        refined[i] = out_t
-
-        if save_img_path is not None:
-            out_small.save(os.path.join(save_img_path, f'{i}_sd_refined.png'))
-
-        mode_str = 'CN+depth' if use_cn_depth else 'SD'
-        print(f'[{mode_str} refine] view {i}/{V-1} done')
-
-    del pipe
-    torch.cuda.empty_cache()
-    return refined
 
 
 
@@ -243,126 +128,28 @@ def colorize_one_mesh(
             (point_pixels,colors,point_validation,hard_masks,save_img_path,view_num,res,point_size,edge_point_size,
                 mask_ratio_thresh)
 
-        surface_adapter_conditions = None
-        if texture_gen_method in ('DDNM_inpaint', 'DDNM_sync_inpaint') and inpainter is not None and getattr(inpainter, 'surface_adapter', None) is not None:
-            adapter_cfg = kwargs.get('surface_adapter', {}) or {}
-            surface_adapter_conditions = build_surface_adapter_conditions(
-                sparse_imgs,
-                hard_mask2s,
-                hard_masks,
-                face_idxs,
-                mesh_normalized_depths,
-                f_normals,
-                res,
-                point_pixels=point_pixels,
-                point_validation=point_validation,
-                use_input_density=bool(adapter_cfg.get('use_input_density', True)),
-                density_ball_radius_px=float(adapter_cfg.get('density_ball_radius_px', 3.0)),
-            )
-
-        # Pre-compute depth maps and c_prior – used by controlnet_depth inpainting
-        # and also available for SD+ControlNet post-refinement (use_controlnet_depth).
-        _need_depth = (
-            texture_gen_method == 'controlnet_depth'
-            or (kwargs.get('sd_refine', {}) or {}).get('use_controlnet_depth', False)
-        )
-        _need_c_prior = texture_gen_method == 'controlnet_depth'
-        depth_maps_for_inpaint = None
-        c_prior_for_inpaint = None
-        if _need_depth:
-            depth_maps_for_inpaint = torch.stack(
-                [normalize_depth_for_surface_adapter(mesh_normalized_depths[i], hard_masks[i])
-                 for i in range(view_num)], dim=0,
-            )
-            depth_maps_for_inpaint = torch.flip(depth_maps_for_inpaint, dims=[1])
-        if _need_c_prior:
-            c_prior_for_inpaint = compute_c_prior_dilated(
-                sparse_imgs.float(),
-                hard_mask2s[:, :1].float(),
-                hard_masks.float().unsqueeze(1),
-            )
-
+      
         try:
             logger.info(f'project: {time.time()-start_project} s')
         except:
             pass
         # get dense img
         start_inpainting = time.time()
-        # T5: allow partial cache — load existing views, only inpaint missing indices.
-        exist_inpainted_multiview_imgs = False
-        cached_views = [None] * view_num
-        n_cached = 0
-        for i in range(view_num):
-            inpainted_img_path = os.path.join(save_img_path, f'{i}_inpainted.png')
-            if os.path.exists(inpainted_img_path):
-                cached_views[i] = load_CHW_RGB_img(inpainted_img_path).to(device)
-                n_cached += 1
-        if n_cached == view_num:
-            exist_inpainted_multiview_imgs = True
-            target = int((kwargs.get('surface_gather', {}) or {}).get('view_upsample_res', 0) or 0)
-            if target <= 0:
-                target = cached_views[0].shape[-1]
-            resized = []
-            for img in cached_views:
-                if img.shape[-1] != target:
-                    img = torch.nn.functional.interpolate(
-                        img.unsqueeze(0), size=(target, target),
-                        mode='bicubic', align_corners=False, antialias=True,
-                    )[0].clamp(0, 1)
-                resized.append(img)
-            inpainted_images = torch.stack(resized, dim=0)
-            try:
-                logger.info(f'loaded existing inpainted views at {target}x{target}')
-            except Exception:
-                pass
-        elif n_cached > 0:
-            try:
-                logger.info(f'partial inpaint cache: {n_cached}/{view_num} views present; will inpaint missing')
-            except Exception:
-                pass
-            # Stash for merge after inpainting (handled below when not exist_inpainted).
-            kwargs['_partial_cached_views'] = cached_views
+        exist_inpainted_multiview_imgs=True # TODO
+        if exist_inpainted_multiview_imgs: # load from exist
+            inpainted_images = torch.zeros((len(cams), 3, res, res)).to(device)
+            for i in range(view_num):
 
-        sync_ctx = None
-        sync_cfg = None
-        if texture_gen_method == 'DDNM_sync_inpaint' and not exist_inpainted_multiview_imgs:
-            if crop_img:
-                raise RuntimeError('DDNM_sync_inpaint currently requires crop_img=False.')
-            from models.DDNM.sync_ddnm_inpainting import build_sync_context
-            sync_cfg = kwargs.get('sync_ddnm', {}) or {}
-            sync_ctx = build_sync_context(
-                vertices, faces, f_normals, xatlas_dict, cams, base_dirs, res, glctx, sync_cfg,
-            )
+                inpainted_img_path = os.path.join(save_img_path, f'{i}_inpainted.png')
+                if os.path.exists(inpainted_img_path):
+                    inpainted_images[i] = load_CHW_RGB_img(inpainted_img_path).to(device)
+                else:
+                    exist_inpainted_multiview_imgs=False
 
         if not exist_inpainted_multiview_imgs: # inpaint now
-            inpainted_images = get_inpainted_images(
-                sparse_imgs, hard_mask0s, hard_mask2s, save_img_path, inpainter, view_num,
-                method=texture_gen_method,
-                surface_adapter_conditions=surface_adapter_conditions,
-                depth_maps=depth_maps_for_inpaint,
-                c_prior=c_prior_for_inpaint,
-                controlnet_cfg=kwargs.get('controlnet_inpaint', None),
-                sync_ctx=sync_ctx,
-                sync_cfg=sync_cfg,
-            )
-            # T5: restore any partially-cached views (inpainter may have overwritten them).
-            partial = kwargs.pop('_partial_cached_views', None)
-            if partial is not None:
-                for i, cached in enumerate(partial):
-                    if cached is None:
-                        continue
-                    img = cached
-                    if img.shape[-1] != inpainted_images.shape[-1]:
-                        img = torch.nn.functional.interpolate(
-                            img.unsqueeze(0),
-                            size=(inpainted_images.shape[-1], inpainted_images.shape[-1]),
-                            mode='bicubic', align_corners=False, antialias=True,
-                        )[0].clamp(0, 1)
-                    inpainted_images[i] = img
-                    save_CHW_RGB_img(
-                        img.detach().cpu().numpy(),
-                        os.path.join(save_img_path, f'{i}_inpainted.png'),
-                    )
+            inpainted_images = get_inpainted_images(sparse_imgs,hard_mask0s,hard_mask2s,save_img_path, inpainter,view_num,
+                                                    method=texture_gen_method)
+            
 
             try:
                 logger.info(f'inpainting: {time.time() - start_inpainting} s')
@@ -378,246 +165,16 @@ def colorize_one_mesh(
             
         #     save_CHW_RGBA_img( inpainted_rgba.cpu().numpy(), os.path.join(save_img_path, f'{i}.png'))
 
-        # Optional: SD (or SD+ControlNet depth) low-strength post-refinement
-        sd_refine_cfg = kwargs.get('sd_refine', None)
-        if sd_refine_cfg is not None and sd_refine_cfg.get('enabled', False):
-            print('[SD refine] running SD post-refinement on inpainted views …')
-            inpainted_images = sd_refine_inpainted_views(
-                inpainted_images, hard_mask0s, sd_refine_cfg, save_img_path,
-                depth_maps=depth_maps_for_inpaint,
-            )
-
-    screen_splat_modes = {'screen_splat', 'screen_splat_edge', 'screen_splat_edge_conflict'}
-    fusion_mode = kwargs.get('surface_fusion_mode', 'pixel_best')
-    if fusion_mode in screen_splat_modes:
-        if crop_img:
-            raise RuntimeError('screen_splat surface_fusion_mode currently requires crop_img=False.')
-        from pointdreamer.screen_splat_surface import screen_splat_fuse
-
-        screen_splat_cfg = kwargs.get('screen_splat', {}) or {}
-        mode = fusion_mode
-        edge_weight_strength = float(screen_splat_cfg.get('edge_weight_strength', 0.0))
-        conflict_tau = float(screen_splat_cfg.get('conflict_tau', 0.0))
-        source_confidence = None
-        confidence_power = float(screen_splat_cfg.get('confidence_power', 1.0))
-        if bool(screen_splat_cfg.get('load_source_confidence', False)):
-            confs = []
-            for i in range(view_num):
-                conf_path = os.path.join(save_img_path, f'{i}_confidence.png')
-                if not os.path.exists(conf_path):
-                    raise FileNotFoundError(f'Missing source confidence map: {conf_path}')
-                conf = PIL.Image.open(conf_path).convert('L').resize((res, res), PIL.Image.Resampling.BICUBIC)
-                conf_np = np.asarray(conf).astype(np.float32) / 255.0
-                confs.append(torch.from_numpy(conf_np[None]).to(device).float().clamp_min(1e-4))
-            source_confidence = torch.stack(confs, dim=0)
-        if mode in {'screen_splat_edge', 'screen_splat_edge_conflict'}:
-            edge_weight_strength = float(screen_splat_cfg.get('edge_weight_strength', 1.0))
-        if mode == 'screen_splat_edge_conflict':
-            conflict_tau = float(screen_splat_cfg.get('conflict_tau', 0.04))
-
-        atlas_img, atlas_painted_mask = screen_splat_fuse(
-            inpainted_images,
-            vertices,
-            faces,
-            f_normals,
-            xatlas_dict,
-            cams,
-            base_dirs,
-            res,
-            xatlas_texture_res,
-            glctx,
-            splat_radius=int(screen_splat_cfg.get('splat_radius', 1)),
-            view_weight_power=float(screen_splat_cfg.get('view_weight_power', 1.5)),
-            min_view_weight=float(screen_splat_cfg.get('min_view_weight', 0.02)),
-            edge_weight_strength=edge_weight_strength,
-            conflict_tau=conflict_tau,
-            source_confidence=source_confidence,
-            confidence_power=confidence_power,
-            final_weight_power=float(screen_splat_cfg.get('final_weight_power', 1.0)),
-        )
-        try:
-            logger.info(f'screen splat painted ratio: {atlas_painted_mask.float().mean().item():.6f}')
-        except:
-            pass
-        return vertices, uvs, faces, mesh_tex_idx, atlas_img, mask
-
-    if fusion_mode == 'surface_gather':
-        if crop_img:
-            raise RuntimeError('surface_gather surface_fusion_mode currently requires crop_img=False.')
-        from pointdreamer.surface_gather import surface_gather_fuse
-        from pointdreamer.screen_splat_surface import make_source_confidence
-
-        gather_cfg = kwargs.get('surface_gather', {}) or {}
-        source_confidence = None
-        if bool(gather_cfg.get('load_source_confidence', False)):
-            confs = []
-            for i in range(view_num):
-                conf_path = os.path.join(save_img_path, f'{i}_confidence.png')
-                if not os.path.exists(conf_path):
-                    raise FileNotFoundError(f'Missing source confidence map: {conf_path}')
-                conf = PIL.Image.open(conf_path).convert('L').resize((res, res), PIL.Image.Resampling.BICUBIC)
-                conf_np = np.asarray(conf).astype(np.float32) / 255.0
-                confs.append(torch.from_numpy(conf_np[None]).to(device).float().clamp_min(1e-4))
-            source_confidence = torch.stack(confs, dim=0)
-        elif bool(gather_cfg.get('auto_source_confidence', False)):
-            # T0: build confidence from inpainted views + sparse-color prior.
-            unknown = (1.0 - hard_mask2s[:, :1].float())
-            c_prior = compute_c_prior_dilated(
-                sparse_imgs.float(),
-                hard_mask2s[:, :1].float(),
-                hard_masks.float().unsqueeze(1),
-            )
-            source_confidence = make_source_confidence(
-                inpainted_images,
-                c_prior=c_prior,
-                unknown_mask=unknown,
-                sharpness_strength=float(gather_cfg.get('confidence_sharpness', 0.5)),
-                prior_tau=float(gather_cfg.get('confidence_prior_tau', 0.08)),
-                known_preserve_tau=float(gather_cfg.get('confidence_known_preserve_tau', 0.0)),
-                unknown_base=float(gather_cfg.get('confidence_unknown_base', 0.85)),
-            )
-
-        # Optional view upsample: DDNM stays at 256, but gather samples from higher-res views.
-        gather_images = inpainted_images
-        view_upsample_res = int(gather_cfg.get('view_upsample_res', 0) or 0)
-        if view_upsample_res > 0 and view_upsample_res != gather_images.shape[-1]:
-            gather_images = torch.nn.functional.interpolate(
-                gather_images, size=(view_upsample_res, view_upsample_res),
-                mode='bicubic', align_corners=False, antialias=True,
-            ).clamp(0, 1)
-            if source_confidence is not None:
-                source_confidence = torch.nn.functional.interpolate(
-                    source_confidence, size=(view_upsample_res, view_upsample_res),
-                    mode='bilinear', align_corners=False,
-                ).clamp_min(1e-4)
-            try:
-                logger.info(f'surface gather view upsample: {res} -> {view_upsample_res}')
-            except Exception:
-                pass
-
-        return_diagnostics = bool(gather_cfg.get('return_diagnostics', False))
-        gather_out = surface_gather_fuse(
-            gather_images,
-            vertices,
-            faces,
-            f_normals,
-            xatlas_dict,
-            cams,
-            base_dirs,
-            cam_res,
-            mesh_normalized_depths,
-            view_weight_power=float(gather_cfg.get('view_weight_power', 2.0)),
-            min_view_weight=float(gather_cfg.get('min_view_weight', 0.02)),
-            sharpen_power=float(gather_cfg.get('sharpen_power', 2.0)),
-            conflict_tau=float(gather_cfg.get('conflict_tau', 0.04)),
-            source_confidence=source_confidence,
-            confidence_power=float(gather_cfg.get('confidence_power', 1.0)),
-            depth_offset=float(gather_cfg.get('depth_offset', 0.0005)),
-            use_nbf=bool(gather_cfg.get('use_nbf', True)),
-            edge_dilate_kernels=gather_cfg.get('edge_dilate_kernels', edge_dilate_kernels),
-            save_img_path=save_img_path,
-            edge_weight_strength=float(gather_cfg.get('edge_weight_strength', 0.0)),
-            soft_depth_tau=float(gather_cfg.get('soft_depth_tau', 0.0)),
-            nbf_multilevel=bool(gather_cfg.get('nbf_multilevel', False)),
-            input_xyz=coords if gather_cfg.get('anchor_mode', 'none') != 'none' else None,
-            input_rgb=colors if gather_cfg.get('anchor_mode', 'none') != 'none' else None,
-            anchor_mode=str(gather_cfg.get('anchor_mode', 'none')),
-            anchor_alpha=float(gather_cfg.get('anchor_alpha', 0.0)),
-            anchor_density_driven=bool(gather_cfg.get('anchor_density_driven', False)),
-            anchor_k=int(gather_cfg.get('anchor_k', 8)),
-            anchor_ball_radius=float(gather_cfg.get('anchor_ball_radius', 0.02)),
-            anchor_d_tau=float(gather_cfg.get('anchor_d_tau', 0.02)),
-            anchor_rho_tau=float(gather_cfg.get('anchor_rho_tau', 0.5)),
-            anchor_sigma_tau=float(gather_cfg.get('anchor_sigma_tau', 0.15)),
-            use_footprint=bool(gather_cfg.get('use_footprint', False)),
-            footprint_power=float(gather_cfg.get('footprint_power', 1.0)),
-            footprint_replace_cosine=bool(gather_cfg.get('footprint_replace_cosine', False)),
-            uvs=uvs if bool(gather_cfg.get('use_footprint', False)) else None,
-            mesh_tex_idx=mesh_tex_idx if bool(gather_cfg.get('use_footprint', False)) else None,
-            return_diagnostics=return_diagnostics,
-        )
-        if return_diagnostics:
-            atlas_img, atlas_painted_mask, gather_diag = gather_out
-            if save_img_path is not None:
-                import os as _os
-                diag_dir = _os.path.join(save_img_path, 'gather_diagnostics')
-                _os.makedirs(diag_dir, exist_ok=True)
-                for key in ('recoverability', 'density_map', 'footprint_map'):
-                    m = gather_diag.get(key)
-                    if m is None:
-                        continue
-                    scale = m.max().clamp_min(1e-6)
-                    vis = (m / scale).clamp(0, 1).unsqueeze(0).repeat(3, 1, 1)
-                    save_CHW_RGB_img(vis.detach().cpu().numpy(), _os.path.join(diag_dir, f'{key}.png'))
-        else:
-            atlas_img, atlas_painted_mask = gather_out
-        try:
-            logger.info(f'surface gather painted ratio: {atlas_painted_mask.float().mean().item():.6f}')
-        except:
-            pass
-
-        # Match classic unproject: fill texels / faces never seen by any view.
-        # Import locally under aliased names to avoid shadowing function-scope names
-        # used later in the unproject neighbor-fill path.
-        if complete_unseen_by == 'neighbor':
-            from pointdreamer.unproject import paint_invisible_areas_by_neighbors as _paint_neighbors
-            to_inpaint_face_id = per_atlas_pixel_face_id[0][torch.logical_not(atlas_painted_mask)].unique()
-            to_inpaint_face_id = to_inpaint_face_id[to_inpaint_face_id > -1]
-            if len(to_inpaint_face_id) > 0:
-                atlas_img = _paint_neighbors(
-                    vertices, faces, uvs, mesh_tex_idx, to_inpaint_face_id,
-                    atlas_img, atlas_painted_mask, use_atlas=True,
-                )
-        elif complete_unseen_by == 'unproject':
-            from pointdreamer.unproject import dilate_atlas as _dilate_atlas
-            atlas_img = _dilate_atlas(atlas_img, mask)
-
-        # T4: optional point-anchored test-time refine after gather.
-        opt_cfg = kwargs.get('point_anchor_optimize', {}) or {}
-        if optimize_from is not None and optimize_from != 'None' and bool(opt_cfg.get('enabled', False)):
-            eye_pos_t = torch.tensor(eye_positions).float().to(device)
-            look_ats = torch.zeros((len(eye_positions), 3)).to(device)
-            atlas_opt = atlas_img.permute(2, 0, 1).flip(1)
-            atlas_opt, _ = optimize_color(
-                atlas_opt, inpainted_images, vertices, faces, uvs,
-                mesh_tex_idx, cams, eye_pos_t, look_ats, up_dirs,
-                uv_centers, uv_scales, padding, inpaint_scale_factors, glctx,
-                shrinked_per_view_per_pixel_visibility=None,
-                sparse_imgs=sparse_imgs if bool(opt_cfg.get('use_sparse_supervision', True)) else None,
-                known_masks=hard_mask2s[:, :1].float() if bool(opt_cfg.get('use_sparse_supervision', True)) else None,
-                tv_weight=float(opt_cfg.get('tv_weight', 0.01)),
-                known_weight=float(opt_cfg.get('known_weight', 2.0)),
-                unknown_weight=float(opt_cfg.get('unknown_weight', 0.5)),
-                lr=float(opt_cfg.get('lr', 0.05)),
-                iterations=int(opt_cfg.get('iterations', 100)),
-            )
-            atlas_img = atlas_opt[0].flip(1).permute(1, 2, 0)
-
-        # Flip to screen_splat on-disk orientation so models/ works with kaolin render.
-        atlas_img = torch.flip(atlas_img, dims=[0])
-        return vertices, uvs, faces, mesh_tex_idx, atlas_img, mask
-
     ''' Unproject inpainted 2D rendered images back to 3D'''
     start_unproject = time.time()
     complete_unseen_by_projection = (complete_unseen_by=='unproject')
-    # When crop_img=False, get_rendered returns uv_centers=0 / uv_scales=2 / padding=0.
-    # Passing those into unproject incorrectly triggers the crop-rescaling branch and warps UVs.
-    # Pass None so unproject uses the plain NDC→[0,1] mapping.
-    _uv_centers = uv_centers if crop_img else None
-    _uv_scales = uv_scales if crop_img else None
-    _padding = padding if crop_img else None
-    _inpaint_scale_factors = inpaint_scale_factors if crop_img else None
     atlas_img,shrinked_per_view_per_pixel_visibility,point_view_ids,points_atlas_pixel_coord,points,atlas_painted_mask = \
     unproject(inpainted_images,vertices,f_normals,
                 res,
                 cams,cam_res,base_dirs,
                 gb_pos,mask,per_atlas_pixel_face_id,
-                _uv_centers,_uv_scales,_padding,_inpaint_scale_factors,
-                mesh_normalized_depths,edge_dilate_kernels,save_img_path,complete_unseen_by_projection,
-                fusion_mode=kwargs.get('surface_fusion_mode', 'pixel_best'),
-                sample_mode=kwargs.get('surface_sample_mode', 'nearest'),
-                agreement_temperature=kwargs.get('surface_agreement_temperature', 0.15),
-                agreement_sigma=kwargs.get('surface_agreement_sigma', 0.08))
+                uv_centers,uv_scales,padding,inpaint_scale_factors,
+                mesh_normalized_depths,edge_dilate_kernels,save_img_path,complete_unseen_by_projection)
     # point_view_ids = torch.ones_like(point_view_ids).to(device)*-100.0 # use this to directly predicting colors by 3D optimization
     # 
     to_inpaint_face_id = per_atlas_pixel_face_id[0][torch.logical_not(atlas_painted_mask)].unique()
@@ -670,20 +227,12 @@ def colorize_one_mesh(
                 init_atlas = atlas_img
 
 
-            opt_cfg = kwargs.get('point_anchor_optimize', {}) or {}
-            use_sparse = bool(opt_cfg.get('use_sparse_supervision', False)) or bool(opt_cfg.get('enabled', False))
-            atlas_img, final_render_result = optimize_color(
-                init_atlas, inpainted_images, vertices, faces, uvs,
-                mesh_tex_idx, cams, eye_positions, look_ats, up_dirs,
-                uv_centers, uv_scales, padding, inpaint_scale_factors,
-                glctx,
-                shrinked_per_view_per_pixel_visibility=shrinked_per_view_per_pixel_visibility,
-                sparse_imgs=sparse_imgs if use_sparse else None,
-                known_masks=hard_mask2s[:, :1].float() if use_sparse else None,
-                tv_weight=float(opt_cfg.get('tv_weight', 0.0)),
-                known_weight=float(opt_cfg.get('known_weight', 1.0)),
-                unknown_weight=float(opt_cfg.get('unknown_weight', 1.0)),
-            )  # [1,3,res,res], # [view_num,3,res,res]
+            atlas_img, final_render_result = optimize_color(init_atlas, inpainted_images, vertices, faces, uvs,
+                                                            mesh_tex_idx, cams, eye_positions, look_ats, up_dirs,
+                                                            uv_centers, uv_scales, padding, inpaint_scale_factors,
+                                                            glctx,
+                                                            shrinked_per_view_per_pixel_visibility=
+                                                            shrinked_per_view_per_pixel_visibility)  # [1,3,res,res], # [view_num,3,res,res]
             atlas_img = atlas_img[0].flip(1).permute(1, 2, 0)  # [res,res,3],
             # for i in range(view_num):
             #     save_CHW_RGB_img(final_render_result[i].detach().cpu().numpy(),
@@ -712,26 +261,7 @@ def colorize_one_mesh(
 
 
 
-TEXTURE_EXPORT_RESAMPLE = {
-    'nearest': PIL.Image.Resampling.NEAREST,
-    'box': PIL.Image.Resampling.BOX,
-    'bilinear': PIL.Image.Resampling.BILINEAR,
-    'hamming': PIL.Image.Resampling.HAMMING,
-    'bicubic': PIL.Image.Resampling.BICUBIC,
-    'lanczos': PIL.Image.Resampling.LANCZOS,
-}
-
-
-def _texture_resample_mode(name):
-    key = str(name or 'bicubic').lower()
-    if key not in TEXTURE_EXPORT_RESAMPLE:
-        raise ValueError(f'Unknown texture_export_resample={name}. Choices: {sorted(TEXTURE_EXPORT_RESAMPLE)}')
-    return TEXTURE_EXPORT_RESAMPLE[key]
-
-
-def save_textured_mesh(
-        vertices,uvs,faces,mesh_tex_idx,atlas_img,mask,output_root_path,
-        texture_export_resolution=None, texture_export_resample='bicubic'):
+def save_textured_mesh(vertices,uvs,faces,mesh_tex_idx,atlas_img,mask,output_root_path):
     '''
     atlas_image: [res,res,3]
     mask: [1,res,res,1], bool
@@ -766,49 +296,15 @@ def save_textured_mesh(
     # img = img * (1 - dilate_mask) + dilate_img * dilate_mask
     img = img.clip(0, 255).astype(np.uint8)
 
-    export_resolution = None
-    if texture_export_resolution is not None:
-        export_resolution = int(texture_export_resolution)
-        if export_resolution <= 0:
-            export_resolution = None
-    if export_resolution is not None and img.shape[:2] != (export_resolution, export_resolution):
-        PIL.Image.fromarray(np.ascontiguousarray(img[::-1, :, :]), 'RGB').save(
-            os.path.join(output_root_path, 'models', 'model_normalized_before_mipmap.png'))
-        resample = _texture_resample_mode(texture_export_resample)
-        img = np.asarray(
-            PIL.Image.fromarray(np.ascontiguousarray(img), 'RGB').resize(
-                (export_resolution, export_resolution), resample
-            ),
-            dtype=np.uint8,
-        )
-
     print('img.shape',img.shape)
     PIL.Image.fromarray(np.ascontiguousarray(img[::-1, :, :]), 'RGB').save(
         os.path.join(output_root_path, 'models', 'model_normalized.png'))
     
     # Also save atlas without background
     cat_mask = (mask[0].long()*255).detach().cpu().numpy().astype(np.uint8) # from [1,res,res,1] to [res,res,1]
-    if export_resolution is not None and cat_mask.shape[:2] != (export_resolution, export_resolution):
-        cat_mask = np.asarray(
-            PIL.Image.fromarray(cat_mask[:, :, 0], 'L').resize(
-                (export_resolution, export_resolution), PIL.Image.Resampling.NEAREST
-            ),
-            dtype=np.uint8,
-        )[:, :, None]
     rgba_atlas_img = np.concatenate([img,cat_mask],axis=-1)
     PIL.Image.fromarray(np.ascontiguousarray(rgba_atlas_img[::-1, :, :]), 'RGBA').save(
         os.path.join(output_root_path, 'others', 'atlas_wo_background.png'))
-
-
-def export_viewer_compatible_mesh(output_root_path):
-    src_models = os.path.join(output_root_path, 'models')
-    dst_models = os.path.join(output_root_path, 'models_viewerCompat')
-    os.makedirs(dst_models, exist_ok=True)
-    for name in ['model_normalized.obj', 'model_normalized.mtl']:
-        shutil.copy2(os.path.join(src_models, name), os.path.join(dst_models, name))
-    texture = PIL.Image.open(os.path.join(src_models, 'model_normalized.png')).convert('RGB')
-    flipped = np.flipud(np.asarray(texture)).copy()
-    PIL.Image.fromarray(flipped, 'RGB').save(os.path.join(dst_models, 'model_normalized.png'))
     
 
 
@@ -824,25 +320,11 @@ def prepare(cfg_file):
 
     # load inpainter
     inpainter = None
-    if cfg.texture_gen_method in ('DDNM_inpaint', 'DDNM_sync_inpaint'):
+    if cfg.texture_gen_method == 'DDNM_inpaint':
         logger.info('Loading inpainter...')
         from models.DDNM.ddnm_inpainting import Inpainter
-        surface_adapter_cfg = cfg.get('surface_adapter', None)
-        adapter_checkpoint = None
-        adapter_config = 'configs/surface_texture_adapter.yaml'
-        adapter_strength = 1.0
-        if surface_adapter_cfg is not None and surface_adapter_cfg.get('enabled', False):
-            adapter_checkpoint = surface_adapter_cfg.get('checkpoint', None)
-            adapter_config = surface_adapter_cfg.get('config', adapter_config)
-            adapter_strength = surface_adapter_cfg.get('strength', adapter_strength)
-            logger.info(f'Loading SurfaceTextureAdapter: {adapter_checkpoint}')
 
-        inpainter = Inpainter(
-            device,
-            adapter_checkpoint=adapter_checkpoint,
-            adapter_config=adapter_config,
-            adapter_strength=adapter_strength,
-        )
+        inpainter = Inpainter(device)
         logger.info('inpainter loaded')
     
     # load cameras
@@ -886,27 +368,16 @@ def recon_one_textured_mesh(cfg,inpainter,POCO_net,camera_info,pc_file,name):
 
     # load input colored pc and normalize
     xyz,rgb = read_ply_xyzrgb(pc_file)
-    # Analysis-only escape hatch for the input-density study: POCO still sees a 30k
-    # subsample so geometry matches the benchmark, while colorization keeps every point.
-    geo_subsample = int(cfg.get('geo_input_subsample', 0) or 0)
-    geo_xyz_override = None
-    if len(xyz) > 30000:
-        if geo_subsample <= 0:
-            print(len(xyz))
-            print(f"Point number > 30000! ({len(xyz)} points)({pc_file}) \n Please try uniformly subsampling the input point cloud first")
-            raise NotImplementedError
-        rng = np.random.default_rng(0)
-        geo_xyz_override = xyz[rng.choice(len(xyz), size=geo_subsample, replace=False)]
-    xyz = torch.tensor(xyz).float().to(device)
+    if len(xyz)>30000:
+        print(len(xyz))
+        print(f"Point number > 30000! ({len(xyz)} points)({pc_file}) \n Please try uniformly subsampling the input point cloud first")
+        raise NotImplementedError
+    xyz = torch.tensor(xyz).to(device)
     rgb = torch.tensor(rgb).float().to(device) /255.0
     vertices_min = xyz.min(0)[0]
     vertices_max = xyz.max(0)[0]
     xyz -= (vertices_max + vertices_min) / 2.
     xyz /= (vertices_max - vertices_min).max()
-    if geo_xyz_override is not None:
-        geo_xyz_override = torch.tensor(geo_xyz_override).float().to(device)
-        geo_xyz_override -= (vertices_max + vertices_min) / 2.
-        geo_xyz_override /= (vertices_max - vertices_min).max()
 
     # save input colored pc
     save_colored_pc_ply(xyz.detach().cpu().numpy(),rgb.detach().cpu().numpy(),
@@ -943,8 +414,7 @@ def recon_one_textured_mesh(cfg,inpainter,POCO_net,camera_info,pc_file,name):
             vertices = torch.tensor(vertices).float().to(device).contiguous()
             faces = torch.tensor(faces).to(device).long().contiguous()
         else:  # POCO
-            poco_xyz = xyz if geo_xyz_override is None else geo_xyz_override
-            vertices,faces = POCO_get_geo(POCO_config,poco_xyz,POCO_net,
+            vertices,faces = POCO_get_geo(POCO_config,xyz,POCO_net,
                                           savedir_mesh_root = untextured_mesh_path, 
                                           object_name=name+'_untextured',
                                           is_noisy=cfg.input_already_noisy)
@@ -979,38 +449,7 @@ def recon_one_textured_mesh(cfg,inpainter,POCO_net,camera_info,pc_file,name):
     logger.info(f'xatlas time: {time.time()-start} s')
           
     # generate texture by PointDreamer
-    # Free POCO and other GPU tensors before heavy inpainting to maximise VRAM
-    if POCO_net is not None:
-        POCO_net.cpu()
-    torch.cuda.empty_cache()
     
-    # T5: per-object adaptive view placement (rebuild camera_info when enabled).
-    adaptive_cfg = cfg.get('adaptive_views', None) or {}
-    if bool(adaptive_cfg.get('enabled', False)):
-        from pointdreamer.adaptive_views import select_adaptive_views
-        eyes = select_adaptive_views(
-            xyz, rgb,
-            n_base=int(adaptive_cfg.get('n_base', cfg.view_num)),
-            n_extra=int(adaptive_cfg.get('n_extra', 4)),
-            n_candidates=int(adaptive_cfg.get('n_candidates', 64)),
-            distance=float(adaptive_cfg.get('distance', 1.6)),
-        )
-        cams, base_dirs, eye_positions, up_dirs = create_cameras_from_eyes(
-            eyes, res=cfg.cam_res, device=device,
-        )
-        _, cam_RTs = get_cam_Ks_RTs_from_locations(eye_positions)
-        cam_RTs = torch.tensor(cam_RTs, device=device).float()
-        camera_info = {
-            'cams': cams,
-            'base_dirs': base_dirs,
-            'eye_positions': eye_positions,
-            'up_dirs': up_dirs,
-            'cam_RTs': cam_RTs,
-            'cam_K': camera_info['cam_K'],
-        }
-        cfg.view_num = len(eyes)
-        logger.info(f'adaptive views: using {len(eyes)} cameras for {name}')
-
     logger.info('Generate texture by PointDreamer...')
     start = time.time()
     vertices,uvs,faces,mesh_tex_idx,atlas_img,mask = colorize_one_mesh(xyz,rgb,vertices,faces,f_normals,
@@ -1023,14 +462,7 @@ def recon_one_textured_mesh(cfg,inpainter,POCO_net,camera_info,pc_file,name):
                                                                        device=device,logger=None,glctx=glctx,**cfg)
     logger.info(f'generate texture time: {time.time()-start} s')
     
-    mesh_output_path = os.path.join(output_path,name)
-    save_textured_mesh(
-        vertices,uvs,faces,mesh_tex_idx,atlas_img,mask,mesh_output_path,
-        texture_export_resolution=cfg.get('texture_export_resolution', None),
-        texture_export_resample=cfg.get('texture_export_resample', 'bicubic'),
-    )
-    if cfg.get('export_viewer_compatible', False):
-        export_viewer_compatible_mesh(mesh_output_path)
+    save_textured_mesh(vertices,uvs,faces,mesh_tex_idx,atlas_img,mask,os.path.join(output_path,name))
     logger.info(f'total time: {time.time()-all_start} s')
     # # save glb
     # from utils.mesh import Mesh

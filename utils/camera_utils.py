@@ -113,58 +113,18 @@ def calculate_up_vector(eye_position, target_position,world_up = None):
         up_vector /= np.linalg.norm(up_vector)
     return up_vector
 
-def create_cameras_from_eyes(eye_positions, res=512, device=torch.device('cuda'),
-                             fovy_angle=None, vis=False):
-    """Build Kaolin cameras from an arbitrary list/array of eye positions (T5).
-
-    All cameras look at the origin; up vectors are computed automatically.
-    """
-    eye_positions = np.asarray(eye_positions, dtype=float)
-    if eye_positions.ndim != 2 or eye_positions.shape[1] != 3:
-        raise ValueError(f'eye_positions must be [N,3], got {eye_positions.shape}')
-    num_views = eye_positions.shape[0]
-    if fovy_angle is None:
-        fovy_angle = math.pi * 45 / 180
-    cameras = []
-    base_dirs = torch.zeros((num_views, 3), dtype=torch.float, device=device)
-    up_dirs = torch.zeros((num_views, 3), dtype=torch.float, device=device)
-    for i, eye in enumerate(eye_positions):
-        eye = np.array(eye, dtype=float)
-        at = np.array([0.0, 0.0, 0.0])
-        up = calculate_up_vector(eye, at)
-        camera = kal.render.camera.Camera.from_args(
-            eye=eye, at=at, up=up, fov=fovy_angle,
-            width=res, height=res, device=device,
-        )
-        cameras.append(camera)
-        base_dirs[i] = torch.tensor(eye - at, dtype=torch.float, device=device)
-        up_dirs[i] = torch.tensor(up, dtype=torch.float, device=device)
-    if vis:
-        from vtk_basic import vis_actors_vtk, get_colorful_pc_actor_vtk, get_one_arrow_actor
-        actors = [get_colorful_pc_actor_vtk(pc_np=eye_positions, point_size=12, opacity=1)]
-        for i in range(num_views):
-            actors.append(get_one_arrow_actor(center=eye_positions[i], vector=-eye_positions[i]))
-        vis_actors_vtk(actors, arrows=True)
-    return cameras, base_dirs, eye_positions, up_dirs
-
-
 def create_cameras(num_views=8, distance =1.6,res =512,
                    distribution = 'fibonacci_sphere',
-                   device = torch.device('cuda'),vis = False,
-                   eye_positions_override=None):
+                   device = torch.device('cuda'),vis = False):
     '''
 
     :param num_views: number of views
     :param D: distance to the origin
-    :param eye_positions_override: optional [N,3] array; when set, ignores distribution
-        and builds cameras via create_cameras_from_eyes (T5 adaptive views).
     :return:
     '''
     # if num_views == 6:
     #     cameras,base_dirs = init_6_canical_cams(res, device)
     #     return cameras, base_dirs
-    if eye_positions_override is not None:
-        return create_cameras_from_eyes(eye_positions_override, res=res, device=device, vis=vis)
     assert distribution in ['fibonacci_sphere','self_defined','blender','exact_blender']
     if distribution == 'fibonacci_sphere':
         eye_positions = fibonacci_sphere(num_views, distance)
@@ -420,7 +380,9 @@ def render_textured_mesh(mesh_file,cams, device, save_path,
                          glctx,save=True, vertices = None,normalize_mesh=True,
                          light_dirs=None,gamma =None,double_side=False,
                          geo_only=False,color=[0.5,0.5,0.5],
-                         texture_flip_v=True):
+                         texture_flip_v=False):
+    # Kaolin 0.18 already converts OBJ v to image coordinates.
+    # Standard OBJ/PNG assets therefore need no second flip.
     # load mesh
     mesh = kal.io.obj.import_mesh(mesh_file, with_materials=True)
 

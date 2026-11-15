@@ -1,5 +1,7 @@
 .DS_Store
 *__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
 .vscode/
 cache_*/
 
@@ -40,4 +42,12 @@ archive/
 /pretrained_models/
 /third_party/PiSA-SR/
 # Large regenerable viewing dumps (OBJ/MTL already ignored; PNGs are huge)
-docs/paper/overview_comparison_meshes/
+*.pdf
+# Local Python tooling
+.venv/
+.ruff_cache/
+.coverage
+htmlcov/
+
+.agents/
+.aws/

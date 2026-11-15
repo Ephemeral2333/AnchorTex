@@ -1,3 +1,7 @@
+> 本地研究重启（2026-11-15）：当前 `main` 的推理核心已恢复为原版 PointDreamer `6fa8552`。
+> 保留当前环境的材质读取、UV 方向及脚本启动修正；旧创新代码、实验数据与记录已归档。
+> 保留内容、归档索引和恢复方式见 [重启说明](docs/RESTART.md)。以下为上游项目说明。
+
 # PointDreamer: 
 [![arXiv](https://img.shields.io/badge/arXiv-2406.15811-b31b1b.svg)](https://arxiv.org/abs/2406.15811) 
 <a href="https://colab.research.google.com/drive/1gvc2OEotw43eVjwk1WQZMPYf1iVT3SXW?usp=sharing"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="google colab logo"></a>

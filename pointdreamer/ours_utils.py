@@ -1,5 +1,4 @@
 import sys
-import math
 
 from scipy.interpolate import griddata
 from torch.nn.functional import grid_sample, interpolate
@@ -882,235 +881,7 @@ def get_sparse_images(point_pixels,colors,point_validation,hard_masks,save_path,
 
     return sparse_imgs,hard_mask0s,hard_mask2s,scale_factors
 
-def normalize_depth_for_surface_adapter(depth, mask):
-    out = torch.zeros_like(depth)
-    valid = mask.bool() & (depth != 0)
-    if valid.any():
-        d_min = depth[valid].min()
-        d_max = depth[valid].max()
-        out[valid] = (depth[valid] - d_min) / (d_max - d_min).clamp_min(1e-6)
-    return out
-
-
-def compute_c_prior_dilated(sparse_imgs, known_mask_v1hw, foreground_mask_v1hw):
-    """Compute surface color prior by filling unknown foreground pixels with
-    nearest known pixel colors (nearest-neighbor dilation via EDT).
-
-    Args:
-        sparse_imgs:           [V, 3, H, W] float tensor, values in [0, 1]
-        known_mask_v1hw:       [V, 1, H, W] float tensor, 1 = known pixel
-        foreground_mask_v1hw:  [V, 1, H, W] float tensor, 1 = foreground
-
-    Returns:
-        c_prior: [V, 3, H, W] float tensor – sparse colors with dilation fill
-    """
-    from scipy.ndimage import distance_transform_edt as edt
-
-    device = sparse_imgs.device
-    V = sparse_imgs.shape[0]
-    sparse_np = sparse_imgs.detach().cpu().float().numpy()          # [V,3,H,W]
-    known_np  = known_mask_v1hw.detach().cpu().float().numpy()[:,0] # [V,H,W]
-    fg_np     = foreground_mask_v1hw.detach().cpu().float().numpy()[:,0] # [V,H,W]
-
-    c_prior_np = np.zeros_like(sparse_np)
-    for v in range(V):
-        km  = known_np[v]   # [H,W] 1=known
-        fg  = fg_np[v]      # [H,W] 1=foreground
-        img = sparse_np[v]  # [3,H,W]
-
-        if km.sum() == 0:
-            # No known pixels at all – fall back to zeros (within foreground)
-            c_prior_np[v] = img * fg[None]
-            continue
-
-        # distance_transform_edt returns (distances, indices_tuple)
-        # We pass 1-km so that known pixels are the seeds (value=0 in the
-        # distance map) and unknown pixels get the index of the nearest seed.
-        _, idx = edt(1.0 - km, return_indices=True)
-        row_idx, col_idx = idx[0], idx[1]  # both [H,W]
-
-        filled = np.zeros_like(img)
-        for c in range(3):
-            filled[c] = img[c][row_idx, col_idx]
-
-        # Zero out background pixels (only keep foreground fill)
-        filled = filled * fg[None]
-        c_prior_np[v] = filled
-
-    return torch.from_numpy(c_prior_np).to(device)
-
-
-def build_input_density_maps(
-        point_pixels,
-        point_validation,
-        hard_masks,
-        res,
-        ball_radius_px: float = 3.0,
-):
-    """Per-view map of local input-point density in image space (T3).
-
-    Splats each projected known point as a soft disk and averages; replaces the
-    redundant ``surface_confidence = visibility`` channel. O(P · r²) per view.
-    """
-    device = hard_masks.device
-    view_num = hard_masks.shape[0]
-    density = torch.zeros((view_num, 1, res, res), device=device)
-    radius = max(int(math.ceil(ball_radius_px)), 1)
-    yy_off, xx_off = torch.meshgrid(
-        torch.arange(-radius, radius + 1, device=device),
-        torch.arange(-radius, radius + 1, device=device),
-        indexing="ij",
-    )
-    disk = (yy_off.float() ** 2 + xx_off.float() ** 2) <= float(ball_radius_px) ** 2
-    disk_y = yy_off[disk]
-    disk_x = xx_off[disk]
-    disk_w = torch.exp(-(yy_off[disk].float() ** 2 + xx_off[disk].float() ** 2) / (2.0 * max(ball_radius_px, 1.0) ** 2))
-    for v in range(view_num):
-        valid = point_validation[v]
-        if valid.sum() == 0:
-            continue
-        pts = point_pixels[v][valid].long()  # [P,2] (row, col)
-        canvas = torch.zeros((res, res), device=device)
-        for dy, dx, w in zip(disk_y.tolist(), disk_x.tolist(), disk_w.tolist()):
-            rows = (pts[:, 0] + dy).clamp(0, res - 1)
-            cols = (pts[:, 1] + dx).clamp(0, res - 1)
-            canvas.index_put_((rows, cols), torch.full((rows.shape[0],), float(w), device=device), accumulate=True)
-        # Soft-normalize so saturated neighborhoods sit near 1.
-        if float(canvas.max()) > 0:
-            scale = canvas.quantile(0.95).clamp_min(1e-4)
-            dens = (canvas / scale).clamp(0, 1)
-        else:
-            dens = canvas
-        dens = dens * hard_masks[v].float()
-        density[v, 0] = dens
-    return density
-
-
-def build_surface_adapter_conditions(
-        sparse_imgs,
-        hard_mask2s,
-        hard_masks,
-        face_idxs,
-        mesh_depths,
-        f_normals,
-        res,
-        point_pixels=None,
-        point_validation=None,
-        use_input_density: bool = True,
-        density_ball_radius_px: float = 3.0,
-):
-    """Build the 13-channel condition tensor used by SurfaceTextureAdapter.
-
-    Channel layout:
-      0-2 sparse RGB, 3 known_mask, 4-6 c_prior, 7 depth, 8-10 normal,
-      11 visibility, 12 surface_confidence OR input_density (T3).
-    """
-    view_num = sparse_imgs.shape[0]
-    if hard_masks.shape[-1] != res:
-        hard_masks = F.interpolate(
-            hard_masks.unsqueeze(1).float(),
-            size=(res, res),
-            mode="nearest",
-        ).squeeze(1).bool()
-    if face_idxs.shape[-1] != res:
-        face_idxs = F.interpolate(
-            face_idxs.unsqueeze(1).float(),
-            size=(res, res),
-            mode="nearest",
-        ).squeeze(1).long()
-    if mesh_depths.shape[-1] != res:
-        mesh_depths = F.interpolate(
-            mesh_depths.unsqueeze(1),
-            size=(res, res),
-            mode="nearest",
-        ).squeeze(1)
-
-    visibility = torch.flip(hard_masks.float(), dims=[1])
-    depth_maps = torch.stack(
-        [normalize_depth_for_surface_adapter(mesh_depths[i], hard_masks[i]) for i in range(view_num)],
-        dim=0,
-    )
-    depth_maps = torch.flip(depth_maps, dims=[1])
-
-    normal_maps = torch.zeros((view_num, res, res, 3), device=sparse_imgs.device)
-    valid_faces = face_idxs >= 0
-    safe_face_idxs = face_idxs.clamp_min(0)
-    normal_maps[valid_faces] = f_normals[safe_face_idxs[valid_faces]]
-    normal_maps = torch.flip(normal_maps, dims=[1]).permute(0, 3, 1, 2)
-
-    known_mask = hard_mask2s[:, :1].float()
-    # Use dilation-based surface color prior: fill unknown foreground pixels
-    # with the nearest known pixel color instead of leaving them black.
-    c_prior = compute_c_prior_dilated(
-        sparse_imgs.float(),
-        known_mask,
-        visibility[:, None],  # visibility serves as foreground mask here
-    )
-    if (
-        use_input_density
-        and point_pixels is not None
-        and point_validation is not None
-    ):
-        density = build_input_density_maps(
-            point_pixels, point_validation, hard_masks, res,
-            ball_radius_px=density_ball_radius_px,
-        )
-        # Flip to match the other condition channels' image orientation.
-        surface_confidence = torch.flip(density, dims=[2])
-    else:
-        # Legacy: redundant copy of visibility (kept for old checkpoints).
-        surface_confidence = visibility[:, None]
-    return torch.cat(
-        [
-            sparse_imgs.float(),
-            known_mask,
-            c_prior,
-            depth_maps[:, None].float(),
-            normal_maps.float(),
-            visibility[:, None].float(),
-            surface_confidence.float(),
-        ],
-        dim=1,
-    )
-
-
-def _tensor_chw_to_pil(t, size=512, mode='RGB'):
-    """Convert [C,H,W] float tensor in [0,1] to PIL Image, optionally resized."""
-    from PIL import Image as _PIL
-    arr = t.detach().float().cpu().clamp(0, 1).numpy()
-    if arr.shape[0] == 1:
-        arr = np.squeeze(arr, 0)
-        img = _PIL.fromarray((arr * 255).astype(np.uint8), mode='L')
-    else:
-        arr = np.transpose(arr, (1, 2, 0))
-        img = _PIL.fromarray((arr * 255).astype(np.uint8), mode='RGB')
-    if img.size != (size, size):
-        resample = _PIL.NEAREST if mode == 'L' else _PIL.BICUBIC
-        img = img.resize((size, size), resample)
-    return img
-
-
-def _pil_to_tensor_chw(img, device='cpu'):
-    """Convert PIL Image to [C,H,W] float tensor in [0,1]."""
-    arr = np.array(img.convert('RGB')).astype(np.float32) / 255.0
-    return torch.from_numpy(arr).permute(2, 0, 1).to(device)
-
-
-def get_inpainted_images(
-        sparse_imgs,
-        hard_mask0s,
-        hard_mask2s,
-        save_path,
-        inpainter,
-        view_num,
-        method='linear',
-        surface_adapter_conditions=None,
-        depth_maps=None,
-        c_prior=None,
-        controlnet_cfg=None,
-        sync_ctx=None,
-        sync_cfg=None,
-):
+def get_inpainted_images(sparse_imgs,hard_mask0s,hard_mask2s,save_path,inpainter,view_num,method = 'linear'):
     device = sparse_imgs.device
     inpainted_imgs = torch.zeros_like(sparse_imgs).to(device)
     if method =='diff_inpaint':
@@ -1144,12 +915,8 @@ def get_inpainted_images(
         total_time = 0
         for i in range(view_num):
             start = time.time()
-            adapter_cond = None
-            if surface_adapter_conditions is not None:
-                adapter_cond = surface_adapter_conditions[i].unsqueeze(0)
             inpainted_img = inpainter.inpaint(masked_imgs=sparse_imgs[i].permute(1, 2, 0).unsqueeze(0),
-                                              masks=hard_mask2s[i].permute(1, 2, 0).unsqueeze(0),
-                                              adapter_cond=adapter_cond)[0]
+                                              masks=hard_mask2s[i].permute(1, 2, 0).unsqueeze(0))[0]
             end = time.time()
             total_time += end - start
             print(i,'/',view_num,'inpainting time', end - start, 's')  #
@@ -1160,101 +927,6 @@ def get_inpainted_images(
                 inpainted_img_rgba =  torch.cat([inpainted_img,save_mask])
                 save_CHW_RGBA_img(inpainted_img_rgba.cpu().numpy(), inpainted_img_path)
         print('inpainting time', total_time, 's for', view_num, 'images')
-    elif method == 'DDNM_sync_inpaint':
-        if sync_ctx is None:
-            raise RuntimeError('DDNM_sync_inpaint requires a precomputed sync_ctx (build_sync_context).')
-        cfg = sync_cfg or {}
-        start = time.time()
-        inpainted_imgs = inpainter.inpaint_synced(
-            sparse_imgs.float(),
-            hard_mask2s[:, :1].float(),
-            sync_ctx,
-            adapter_cond=surface_adapter_conditions,
-            micro_batch=int(cfg.get('micro_batch', 8)),
-            debug_dir=os.path.join(save_path, 'sync_debug') if save_path is not None and int(cfg.get('debug_every', 0)) > 0 else None,
-            debug_every=int(cfg.get('debug_every', 0)),
-        )
-        print('sync inpainting time', time.time() - start, 's for', view_num, 'images')
-        if save_path is not None:
-            for i in range(view_num):
-                inpainted_img_path = os.path.join(save_path, f'{i}_inpainted.png')
-                save_mask = (hard_mask0s[i][0]).unsqueeze(0)  # [cam_num,256,256] -> [1,256,256]
-                inpainted_img_rgba = torch.cat([inpainted_imgs[i], save_mask])
-                save_CHW_RGBA_img(inpainted_img_rgba.cpu().numpy(), inpainted_img_path)
-    elif method == 'controlnet_depth':
-        from diffusers import ControlNetModel, StableDiffusionControlNetInpaintPipeline
-        cfg = controlnet_cfg or {}
-        base_id    = cfg.get('base_model_id', 'runwayml/stable-diffusion-inpainting')
-        depth_id   = cfg.get('depth_model_id', 'lllyasviel/control_v11f1p_sd15_depth')
-        size       = int(cfg.get('size', 512))
-        steps      = int(cfg.get('steps', 35))
-        strength   = float(cfg.get('strength', 0.99))
-        guidance   = float(cfg.get('guidance_scale', 7.5))
-        ctrl_scale = float(cfg.get('control_scale', 0.8))
-        prompt     = cfg.get('prompt', '')
-        neg_prompt = cfg.get('negative_prompt', 'blurry, distorted, cartoon, watermark')
-
-        res = sparse_imgs.shape[-1]
-        print(f'[ControlNet depth] loading {depth_id} …')
-        controlnet = ControlNetModel.from_pretrained(depth_id, torch_dtype=torch.float16)
-        pipe = StableDiffusionControlNetInpaintPipeline.from_pretrained(
-            base_id,
-            controlnet=controlnet,
-            torch_dtype=torch.float16,
-            safety_checker=None,
-            requires_safety_checker=False,
-        ).to('cuda')
-        if hasattr(pipe, 'enable_attention_slicing'):
-            pipe.enable_attention_slicing()
-
-        # Use c_prior (dilated surface color) as the init image if available,
-        # otherwise fall back to sparse_imgs.
-        init_imgs = c_prior if c_prior is not None else sparse_imgs
-
-        total_time = 0
-        for i in range(view_num):
-            start = time.time()
-            # init: surface color prior (filled foreground)
-            init_pil = _tensor_chw_to_pil(init_imgs[i], size=size, mode='RGB')
-            # mask: 1 = repaint (unknown region), 0 = keep
-            mask_pil = _tensor_chw_to_pil(1.0 - hard_mask2s[i, :1], size=size, mode='L')
-            # depth: convert [H,W] grayscale → 3-channel PIL for ControlNet
-            if depth_maps is not None:
-                d = depth_maps[i].unsqueeze(0).expand(3, -1, -1)  # [3,H,W]
-            else:
-                d = torch.zeros(3, sparse_imgs.shape[-2], sparse_imgs.shape[-1],
-                                device=sparse_imgs.device)
-            depth_pil = _tensor_chw_to_pil(d, size=size, mode='RGB')
-
-            gen = torch.Generator(device='cuda').manual_seed(2026 + i)
-            out = pipe(
-                prompt=prompt,
-                negative_prompt=neg_prompt,
-                image=init_pil,
-                mask_image=mask_pil,
-                control_image=depth_pil,
-                strength=strength,
-                num_inference_steps=steps,
-                guidance_scale=guidance,
-                controlnet_conditioning_scale=ctrl_scale,
-                generator=gen,
-            ).images[0]
-
-            out_t = _pil_to_tensor_chw(
-                out.resize((res, res)), device=device
-            )
-            inpainted_imgs[i] = out_t
-            end = time.time()
-            total_time += end - start
-            print(f'[ControlNet depth] view {i}/{view_num-1} done ({end-start:.1f}s)')
-            if save_path is not None:
-                save_mask = hard_mask0s[i, :1]
-                inpainted_rgba = torch.cat([out_t, save_mask])
-                save_CHW_RGBA_img(inpainted_rgba.cpu().numpy(),
-                                  os.path.join(save_path, f'{i}_inpainted.png'))
-        print(f'[ControlNet depth] total inpainting time {total_time:.1f}s for {view_num} views')
-        del pipe, controlnet
-        torch.cuda.empty_cache()
     elif method == 'linear' or 'nearest':
         for i in range(view_num):
             start = time.time()
@@ -1912,13 +1584,7 @@ def optimize_color(atlas_img,inpainted_imgs,vertices,faces,uvs,mesh_tex_idx,
                    cams,eye_positions, look_ats, up_dirs,
                    uv_centers,uv_scales,padding,inpaint_scale_factors,glctx,
                    shrinked_per_view_per_pixel_visibility=None,
-                   lr = 5e-2,iterations=100,print_every=10,
-                   # T4: point-anchored test-time refine
-                   sparse_imgs=None,
-                   known_masks=None,
-                   tv_weight: float = 0.0,
-                   known_weight: float = 1.0,
-                   unknown_weight: float = 1.0):
+                   lr = 5e-2,iterations=100,print_every=10):
     '''
 
     :param atlas_img: [3,atlas_res,atlas_res]
@@ -1930,10 +1596,6 @@ def optimize_color(atlas_img,inpainted_imgs,vertices,faces,uvs,mesh_tex_idx,
     :param uv_centers: [view_num,3]:
     :param uv_scales: [view_num]:
     :param scale_factors: [view_num]:
-    :param sparse_imgs: optional [V,3,H,W] input-point-painted views; when set with
-        known_masks, known pixels are supervised by sparse_imgs instead of inpainted.
-    :param known_masks: optional [V,1,H,W] or [V,3,H,W] known-pixel masks.
-    :param tv_weight: UV-space total-variation regularizer on the atlas.
     :return:
     '''
 
@@ -2095,47 +1757,23 @@ def optimize_color(atlas_img,inpainted_imgs,vertices,faces,uvs,mesh_tex_idx,
 
         images *= foreground_masks.float()
 
-        target = transforms.Resize((res, res))(inpainted_imgs)
-        # T4: in known/sparse regions supervise with true input-point colors.
-        if sparse_imgs is not None and known_masks is not None:
-            sparse_r = transforms.Resize((res, res))(sparse_imgs.float())
-            km = known_masks.float()
-            if km.dim() == 3:
-                km = km.unsqueeze(1)
-            if km.shape[1] == 1:
-                km = km.repeat(1, 3, 1, 1)
-            km = transforms.Resize((res, res), interpolation=transforms.InterpolationMode.NEAREST)(km)
-            km = (km > 0.5).float()
-            target = torch.where(km > 0.5, sparse_r, target)
-            known_w = float(known_weight)
-            unknown_w = float(unknown_weight)
-            pixel_w = km * known_w + (1.0 - km) * unknown_w
-        else:
-            pixel_w = torch.ones_like(target)
-
-        target = target * foreground_masks.float()
+        inpainted_imgs = transforms.Resize((res,res))(inpainted_imgs)
+        inpainted_imgs *= foreground_masks.float()
         if shrinked_per_view_per_pixel_visibility is not None:
             shrinked_visibility_mask = shrinked_visibility_mask.unsqueeze(1) # #  [cam_i, res, res] to [cam_i,1, res, res]
-            images = images * shrinked_visibility_mask.float()
-            target = target * shrinked_visibility_mask.float()
-            pixel_w = pixel_w * shrinked_visibility_mask.float()
+            images *= shrinked_visibility_mask.float()
+            inpainted_imgs *= shrinked_visibility_mask.float()
         vis=False
         if vis:
             for i in range(num_views):
                 pred_img = images[i].detach().cpu().numpy()
-                gt_img = target[i].detach().cpu().numpy()
+                gt_img = inpainted_imgs[i].detach().cpu().numpy()
                 cat = cat_images(pred_img,gt_img)
                 display_CHW_RGB_img_np_matplotlib(cat)
-        per_pixel_abs = torch.abs(images - target) * pixel_w
-        denom = pixel_w.sum().clamp_min(1.0)
-        per_pixel_MSE = per_pixel_abs.sum() / denom
+        # per_pixel_MSE = MSE_loss_fn(image,inpainted_imgs)
+        per_pixel_MSE = torch.mean(torch.abs(images - inpainted_imgs))
 
         loss = per_pixel_MSE
-        if tv_weight and tv_weight > 0:
-            # Atlas TV in UV space (atlas_img is [1,3,H,W]).
-            dx = (atlas_img[:, :, :, 1:] - atlas_img[:, :, :, :-1]).abs().mean()
-            dy = (atlas_img[:, :, 1:, :] - atlas_img[:, :, :-1, :]).abs().mean()
-            loss = loss + float(tv_weight) * (dx + dy)
 
         loss.backward()
         optimizer.step()

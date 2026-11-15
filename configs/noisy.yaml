@@ -22,7 +22,7 @@ input_already_noisy: True # here
 
 ### output
 save_dir: 'out_inference' # for evaluation on datasets
-output_path: 'output' # for demo
+output_path: 'output/experiments/baseline/noisy' # for demo
 render_after_inference: True
 save_input_pc: True #True
 
