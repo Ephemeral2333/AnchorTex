@@ -12,7 +12,8 @@
 | `losses.py` | 训练损失 |
 | `data/` | 数据下载、划分、模型输入和训练目标 |
 | `train.py` | UV 模型训练入口 |
-| `inference/` | 基线、UV 恢复、几何细化入口 |
+| `test.py` | 加载训练权重，生成恢复纹理和带纹理网格 |
+| `inference/` | 基线重建和几何细化入口 |
 | `evaluation/` | 指标实现、评估入口与对比图 |
 | `utils/` | 文件工具、几何计算和点颜色投影 |
 | `baselines/` | PointDreamer、SPR、NKSR 基线实现，各方法一个子目录 |
@@ -33,3 +34,17 @@
 [16 对象对比图](/media/data2/liyh/AnchorTex/runtime/runs/independent_validation_uv_input_frame_expanded_refined_geometry_v1/comparison_view001.png) · [钟表/杯子/包纹理对比](/media/data2/liyh/AnchorTex/runtime/runs/uv_input_frame_expanded_holdouts_v1/expansion_probe_comparison_view001.png)
 
 整理记录见 [目录维护说明](docs/LAYOUT.md)。历史研究记录保留在 [研究状态](docs/RESEARCH_STATUS.md) 和 [历史笔记](docs/history/ANCHORTEX_RESEARCH_NOTES.md)，其中旧命令和绝对路径不作为当前操作入口。
+
+## 用已有模型生成结果
+
+在 `anchortex` 环境中，使用已完成的 16 对象 PointDreamer 验证结果：
+
+```bash
+RUNS=/media/data2/liyh/AnchorTex/runtime/runs
+python test.py \
+  --training "$RUNS/uv_input_frame_expanded_restoration_v1" \
+  --validation-baseline "$RUNS/independent_validation_baseline_v1" \
+  --out "$RUNS/test_uv"
+```
+
+`test.py` 加载训练目录中的 `best.pt`，生成 `30k/<物体名>/uv_restored/models/` 和 `uv_projected/models/` 下的 OBJ、MTL、PNG；后者经过输入点颜色投影。输入是已完成的 PointDreamer 结果，几何细化另用 `inference/geometry.py`。这里的 test 指模型推理；默认跑 validation 划分，不会自动启动最终 64 对象测试。
