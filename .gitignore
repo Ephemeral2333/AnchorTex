@@ -4,6 +4,7 @@
 .ipynb_checkpoints/
 .vscode/
 cache_*/
+/cache_anchortex
 
 Logs/
 out/
@@ -51,3 +52,5 @@ htmlcov/
 
 .agents/
 .aws/
+.pipeline/
+docs/

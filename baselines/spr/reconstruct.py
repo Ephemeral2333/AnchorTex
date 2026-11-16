@@ -1,6 +1,6 @@
 import sys
-sys.path.append('.')
-sys.path.append('..')
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import argparse
 import os
 import numpy as np
@@ -24,7 +24,7 @@ import pymeshlab
 
 
 def recon_one_shape_SPR(coords_np_Vx3, colors_np_Vx3,
-                        gt_normals_np_Vx3=None,save_path = None,depth = 12 ,simplify_face_num=None):
+                        gt_normals_np_Vx3=None,save_path = None,depth = 12 ,simplify_face_num=None,threads=None):
     '''
     By default we use depth=12 for higher-quality reconstruction.
     If it's too slow to run on your device, try modify it from 12 to 8. 
@@ -57,7 +57,8 @@ def recon_one_shape_SPR(coords_np_Vx3, colors_np_Vx3,
 
     print('start poisson reconstruction, this may take some time...')
     # apply the screened poisson filter
-    ms.apply_filter('generate_surface_reconstruction_screened_poisson', depth=depth)
+    execution = {} if threads is None else {'threads': threads}
+    ms.apply_filter('generate_surface_reconstruction_screened_poisson', depth=depth, **execution)
 
     # simplify mesh
     if simplify_face_num is not None:
@@ -101,8 +102,8 @@ def main():
 
     '''
     Example usage:
-    python baselines/spr.py  --pc_file dataset/demo_data/clock.ply
-    python baselines/spr.py  --pc_file dataset/demo_data/
+    python baselines/spr/reconstruct.py  --pc_file dataset/demo_data/clock.ply
+    python baselines/spr/reconstruct.py  --pc_file dataset/demo_data/
     '''
 
 

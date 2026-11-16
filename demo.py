@@ -5,7 +5,7 @@ import sys
 
 from tqdm import tqdm
 
-from baselines.spr import recon_one_shape_SPR
+from baselines.spr.reconstruct import recon_one_shape_SPR
 sys.path.append('models/POCO')
 import shutil
 import torch
@@ -20,8 +20,8 @@ glctx = nvdiffrast.torch.RasterizeCudaContext(device=device)
 from utils.logger_util import get_logger
 from munch import Munch
 import yaml
-from pointdreamer.ours_utils import *
-from pointdreamer.unproject import unproject,dilate_atlas,paint_invisible_areas_by_optimize,paint_invisible_areas_by_neighbors
+from baselines.pointdreamer.texture import *
+from baselines.pointdreamer.projection import unproject,dilate_atlas,paint_invisible_areas_by_optimize,paint_invisible_areas_by_neighbors
 from utils.other_utils import read_ply_xyzrgb,save_colored_pc_ply
 from utils.camera_utils import create_cameras
 from utils.utils_2d import save_CHW_RGBA_img,dilate_foreground

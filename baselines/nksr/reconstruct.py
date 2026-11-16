@@ -1,6 +1,6 @@
 import sys
-sys.path.append('..')
-sys.path.append('.')
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import argparse
 import os
 
@@ -63,7 +63,7 @@ def save_colored_pc_ply(coords,colors, path):
 
 # before runnning, please prepare environment following: https://github.com/nv-tlabs/NKSR
 # example usage:
-# CUDA_VISIBLE_DEVICES=1 python baselines/NKSR.py  --pc_file dataset/XXX.ply
+# CUDA_VISIBLE_DEVICES=1 python baselines/nksr/reconstruct.py  --pc_file dataset/XXX.ply
 if __name__ == '__main__':
     parser = argparse.ArgumentParser("NKSR_baseline")
     parser.add_argument("--pc_file", type=str, help="path to input point cloud file",default ='dataset/demo_data/clock.ply')

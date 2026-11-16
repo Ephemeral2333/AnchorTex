@@ -12,7 +12,6 @@ sys.path.append(".")
 import os
 import numpy as np
 from plyfile import PlyData, PlyElement
-from utils.vtk_basic import vis_actors_vtk, get_colorful_pc_actor_vtk
 import traceback
 from utils.logger_util import get_logger
 import platform
@@ -494,6 +493,7 @@ def sample_omniobject3d_batch(root_path = 'datasets/omniobject3d',cls_id = 'omni
 
 # test by dataset
 def test_sample_by_datset():
+    from utils.vtk_basic import vis_actors_vtk, get_colorful_pc_actor_vtk
     ds = kal.io.shapenet.ShapeNetV2(root=shapenet_clean_root_path,
                                     categories={'03001627'},
                                     train=False,
@@ -513,6 +513,7 @@ def test_sample_by_datset():
 
 
 def recover_color_from_uv(shapenet_clean_root_path, shapenet_sampled_pc_root_path,cls_id, name):
+    from utils.vtk_basic import vis_actors_vtk, get_colorful_pc_actor_vtk
     # load data
 
     # pc_file_name = os.path.join(sampled_pc_root_path, cls_id, f'{name}.ply')
