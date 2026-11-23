@@ -52,7 +52,7 @@ def main():
     save_json(manifest, protocol)
     config_path = args.out/'config.yaml'
     config_path.write_text(yaml.safe_dump(cfg))
-    import demo
+    from baselines.pointdreamer import demo
     cfg, inpainter, network, cameras, logger = demo.prepare(str(config_path))
     demo.logger = logger
     for name in names:

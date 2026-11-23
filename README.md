@@ -69,8 +69,8 @@ python train.py \
 ### Run Baselines (PointDreamer / SPR / NKSR)
 We also keep the original baseline scripts for direct comparison:
 ```bash
-# PointDreamer demo on a single .ply file or directory
-python demo.py --config configs/default.yaml --pc_file dataset/demo_data/clock.ply
+# PointDreamer baseline on a single .ply file or directory
+python baselines/pointdreamer/demo.py --config configs/default.yaml --pc_file dataset/demo_data/clock.ply
 
 # Screened Poisson Reconstruction (SPR) and NKSR baselines
 python inference/baselines.py --help
