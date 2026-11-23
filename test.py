@@ -44,6 +44,11 @@ def main():
         help="已完成的 PointDreamer 基线目录；不指定时使用原开发集的 output/baseline",
     )
     parser.add_argument(
+        "--stage1",
+        type=Path,
+        help="可选的 Stage-1 原生表面结果目录（替代 output/baseline 作为开发集输入纹理来源）",
+    )
+    parser.add_argument(
         "--split",
         choices=("validation", "test"),
         default="validation",
@@ -58,7 +63,7 @@ def main():
     assert complete["steps"] == training["steps"]
     names = training["validation"] + training["probe"]
     assert len(names) == len(set(names)) == 9 and not set(names) & set(training["train"])
-    baseline = ROOT / "output/baseline"
+    baseline = args.stage1 if args.stage1 is not None else (ROOT / "output/baseline")
     raw_inputs = {}
     # 独立划分使用已冻结的对象名单与原始点云，并核对基线输入的哈希。
     if args.validation_baseline is not None:

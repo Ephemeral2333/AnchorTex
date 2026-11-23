@@ -60,3 +60,53 @@ def refine_vertices(vertices, faces, guide_vertices, guide_faces):
         'guide_distance_quantiles': np.quantile(distance, [0, .5, .9, .99, 1]).tolist(),
         'displacement_quantiles': np.quantile(displacement, [0, .5, .9, .99, 1]).tolist(),
         'preexisting_degenerate_faces': int((~valid).sum())}
+
+
+def refine_vertices_from_points(vertices, faces, points, k=12, dist_scale=0.01):
+    """Point-anchored bounded vertex refinement using ONLY the raw input point cloud (no second mesh reconstructor)."""
+    from scipy.sparse import coo_matrix
+    from scipy.spatial import cKDTree
+
+    vertices = np.asarray(vertices, dtype=np.float64)
+    faces = np.asarray(faces, dtype=np.int64)
+    points = np.asarray(points, dtype=np.float64)
+
+    # Distance-weighted local point surface target around each mesh vertex
+    tree = cKDTree(points)
+    dists, idx = tree.query(vertices, k=min(k, len(points)), workers=4)
+    if dists.ndim == 1:
+        dists, idx = dists[:, None], idx[:, None]
+    d_min = dists[:, 0]
+    w = np.exp(-np.square(dists / 0.006))
+    w_sum = w.sum(axis=1, keepdims=True).clip(min=1e-12)
+    target = (points[idx] * w[..., None]).sum(axis=1) / w_sum
+
+    raw = (target - vertices) * np.exp(-np.square(d_min / dist_scale))[:, None]
+
+    edges = np.concatenate((faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]))
+    edges = np.concatenate((edges, edges[:, ::-1]))
+    adjacency = coo_matrix((np.ones(len(edges)), edges.T), shape=(len(vertices), len(vertices))).tocsr()
+    adjacency.data[:] = 1
+    degree = np.asarray(adjacency.sum(1))
+    delta = raw.copy()
+    for _ in range(3):
+        neighbors = (adjacency @ delta) / degree.clip(1)
+        delta = 0.5 * raw + 0.5 * np.where(degree > 0, neighbors, raw)
+
+    triangles = vertices[faces]
+    before = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
+    area = np.linalg.norm(before, axis=1)
+    valid = area > 1e-15
+    step = 0.75
+    for _ in range(20):
+        candidate = vertices + step * delta
+        triangles = candidate[faces]
+        after = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
+        if (np.all((before[valid] * after[valid]).sum(1) > 0)
+                and np.all(np.linalg.norm(after[valid], axis=1) >= 0.25 * area[valid])):
+            break
+        step *= 0.5
+    else:
+        step = 0.0
+        candidate = vertices.copy()
+    return candidate, {'step': step, 'mean_disp': float(np.linalg.norm(candidate - vertices, axis=1).mean())}

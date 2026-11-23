@@ -10,7 +10,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from utils.files import save_json
+from utils.files import save_json, file_fingerprint
 from data.splits import independent_names
 from evaluation.metrics import views, score, render, paired_summary
 
