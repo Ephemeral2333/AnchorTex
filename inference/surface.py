@@ -102,9 +102,13 @@ def face_neighborhood(faces):
 
 
 class Surface:
-    def __init__(self, name, context, custom_points=None):
-        self.folder = BASELINE / 'meshes' / name
-        self.obj = self.folder / 'models/model_normalized.obj'
+    def __init__(self, name, context, custom_points=None, obj_path=None):
+        if obj_path is not None:
+            self.obj = Path(obj_path)
+            self.folder = self.obj.parent.parent
+        else:
+            self.folder = BASELINE / 'meshes' / name
+            self.obj = self.folder / 'models/model_normalized.obj'
         self.vertices, self.faces, uvs, uv_faces = read_mesh(self.obj)
         if custom_points is None:
             xyz, colors = read_ply_xyzrgb(str(RAW / f'{name}.ply'))

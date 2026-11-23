@@ -35,12 +35,18 @@ AnchorTex Stage 1 and Stage 2 trained checkpoints are located under `output/`:
 
 ## Usage
 
+### Run AnchorTex Demo (Single `.ply` or Directory)
+To reconstruct a `1024×1024` UV textured mesh from any colored point cloud (`.ply`) or directory of `.ply` files:
+```bash
+python demo.py --pc_file path/to/object.ply --out output/demo
+```
+The reconstructed mesh will be saved at `output/demo/[object_name]/models/model_normalized.obj` (along with `.mtl` and `.png`, which can be opened in MeshLab or Blender). Use `--no-refine` to disable the 13ms point-anchored vertex refinement, or `--noisy` for noisy input point clouds.
+
 ### Run AnchorTex Evaluation (GSO Final 64)
 To run end-to-end AnchorTex inference and 20-view `1024×1024` evaluation on the frozen GSO Final 64 test set:
 ```bash
 python test.py
 ```
-The reconstructed meshes are saved under `output/final64_test/point_refined/[object_name]/models/model_normalized.obj` (along with `.mtl` and `.png`, which can be opened directly in MeshLab or Blender).
 
 ### Train Stage 1 (3D Surface Color Field) & Export Pairs
 ```bash
