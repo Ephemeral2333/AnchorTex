@@ -50,7 +50,7 @@ def reconstruct_one(
     poco_net,
     flow_model: UVBridgeFlow,
     ctx: dr.RasterizeCudaContext,
-    ode_steps: int = 2,
+    ode_steps: int = 4,
     refine: bool = True,
     is_noisy: bool = False,
 ):
@@ -147,7 +147,7 @@ def main():
         default=ROOT / 'output/uv_flow_173/latest.pt',
         help='Conditional UV Flow Matching checkpoint',
     )
-    parser.add_argument('--ode_steps', type=int, default=2, help='Number of Euler ODE integration steps (1, 2, or 4)')
+    parser.add_argument('--ode_steps', type=int, default=4, help='Number of Euler ODE integration steps (1, 2, 4, or 8)')
     parser.add_argument('--no-refine', action='store_true', help='Disable point-constrained vertex refinement')
     parser.add_argument('--noisy', action='store_true', help='Enable POCO noisy point cloud mode')
     args = parser.parse_args()

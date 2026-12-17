@@ -54,7 +54,7 @@ def write_refined_obj(src_obj: Path, dst_obj: Path, new_vertices: np.ndarray):
 def main():
     DATA = RUNTIME / 'datasets/gso_independent_v1'
     PD_BASE = RUNTIME / 'runs/independent_test_baseline_v1'
-    OUT = RUNTIME / 'runs/pure_flow_final64_v1'
+    OUT = RUNTIME / 'runs/c2f_flow_v3_final64'
     OUT.mkdir(parents=True, exist_ok=True)
 
     split = json.loads((DATA / 'split.json').read_text())
@@ -105,7 +105,7 @@ def main():
             cond = build_uv_input(x_0.clamp(0.0, 1.0), op, colors_t, conf_t, fg)[None]
 
             with torch.no_grad(), torch.autocast('cuda', dtype=torch.bfloat16):
-                pred = flow_model.sample_ode(cond, steps=2)[0].float().clamp(0.0, 1.0)
+                pred = flow_model.sample_ode(cond, steps=4)[0].float().clamp(0.0, 1.0)
             torch.cuda.synchronize()
             t_flows.append(time.monotonic() - t1)
 
@@ -167,7 +167,7 @@ def main():
 
     timing = {
         'surface_init_sec': float(np.mean(t_inits)) if t_inits else 0.0,
-        'flow_2step_sec': float(np.mean(t_flows)) if t_flows else 0.0,
+        'flow_4step_sec': float(np.mean(t_flows)) if t_flows else 0.0,
         'point_refine_ms': float(np.mean(t_refs) * 1000.0) if t_refs else 0.0,
         'total_texture_sec': float(np.mean(t_inits) + np.mean(t_flows)) if t_inits else 0.0,
     }
