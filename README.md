@@ -1,6 +1,6 @@
-# AnchorTex: Conditional Flow Matching for Textured Mesh Reconstruction from Colored Point Clouds
+# AnchorTex: Observation-Guided Flow Matching for Textured Mesh Reconstruction from Colored Point Clouds
 
-Official repository for AnchorTex: Conditional Flow Matching for Textured Mesh Reconstruction from Colored Point Clouds.
+Official repository for AnchorTex: Observation-Guided Flow Matching for Textured Mesh Reconstruction from Colored Point Clouds
 
 AnchorTex reconstructs a textured mesh from a colored point cloud. It keeps measured colors and estimated colors distinct, and a single conditional flow-matching network restores a 1024×1024 texture atlas in four steps.
 
