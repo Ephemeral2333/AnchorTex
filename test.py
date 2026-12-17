@@ -165,11 +165,16 @@ def main():
             }
         means[key] = m
 
+    # POCO and xatlas are not run here; meshes are the precomputed PointDreamer geometry.
+    texture_sec = float(np.mean(t_inits) + np.mean(t_flows)) if t_inits else 0.0
+    refinement_sec = float(np.mean(t_refs)) if t_refs else 0.0
     timing = {
         'surface_init_sec': float(np.mean(t_inits)) if t_inits else 0.0,
         'flow_4step_sec': float(np.mean(t_flows)) if t_flows else 0.0,
-        'point_refine_ms': float(np.mean(t_refs) * 1000.0) if t_refs else 0.0,
-        'total_texture_sec': float(np.mean(t_inits) + np.mean(t_flows)) if t_inits else 0.0,
+        'geometry_uv_sec': None,
+        'texture_sec': texture_sec,
+        'refinement_sec': refinement_sec,
+        'total_sec': texture_sec + refinement_sec,
     }
     print(json.dumps({'means': means, 'timing': timing}, indent=2), flush=True)
     save_json(OUT / 'summary.json', {'n_objects': 64, 'means': means, 'timing': timing, 'per_object': per_obj})
